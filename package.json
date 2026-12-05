@@ -28,45 +28,55 @@
     "storage:orphans": "node scripts/find-orphaned-generation-images.mjs"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1041.0",
-    "@aws-sdk/s3-request-presigner": "^3.1041.0",
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "@rolino/nextjs-blog": "0.5.0-beta.0",
-    "archiver": "^7.0.1",
-    "better-auth": "^1.6.23",
+    "archiver": "^8.0.0",
+    "better-auth": "^1.7.29",
     "clsx": "^2.1.1",
-    "drizzle-orm": "^0.45.2",
-    "framer-motion": "^12.38.0",
+    "drizzle-orm": "^0.45.4",
+    "framer-motion": "^12.43.0",
     "nanoid": "5.1.16",
-    "next": "16.3.8",
-    "next-intl": "^4.13.0",
-    "postgres": "^3.4.9",
-    "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "recharts": "^3.8.0",
-    "replicate": "^1.0.1",
-    "sharp": "0.35.5",
-    "stripe": "^22.4.0",
-    "zod": "^3.24.1"
+    "next": "16.5.0",
+    "next-intl": "^4.16.3",
+    "postgres": "^3.4.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3",
+    "replicate": "^1.4.0",
+    "sharp": "0.35.6",
+    "stripe": "22.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.8",
-    "@tailwindcss/postcss": "^4.0.0",
+    "@electric-sql/pglite": "^0.5.17",
+    "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/react": "^16.3.3",
-    "@types/archiver": "^6.0.3",
+    "@types/archiver": "^8.0.0",
     "@types/jsdom": "^30.0.0",
-    "@types/node": "^22.10.5",
-    "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3",
-    "drizzle-kit": "^0.31.10",
-    "eslint": "^9.39.4",
-    "eslint-config-next": "16.3.8",
-    "jsdom": "^30.0.1",
-    "prettier": "^3.3.3",
-    "tailwindcss": "^4.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "^24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.0",
+    "jsdom": "^30.1.3",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   },
   "overrides": {
-    "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3"
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": {
+      "esbuild": "0.28.2",
+      "@esbuild-kit/core-utils": {
+        "esbuild": "0.28.2"
+      }
+    },
+    "readdir-glob": {
+      "minimatch": "11.0.10"
+    }
   }
 }

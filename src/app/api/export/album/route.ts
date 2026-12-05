@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { PassThrough, Readable } from "node:stream";
 import { db, schema } from "@/lib/db";
 import { and, desc, eq } from "drizzle-orm";
@@ -48,7 +48,7 @@ export async function GET() {
     return NextResponse.json({ error: "Album is empty" }, { status: 404 });
   }
 
-  const archive = archiver("zip", { zlib: { level: 6 } });
+  const archive = new ZipArchive({ zlib: { level: 6 } });
   const pass = new PassThrough();
   archive.pipe(pass);
 
