@@ -10,8 +10,38 @@ import {
   check,
 } from "drizzle-orm/pg-core";
 import { nanoid } from "nanoid";
+import { user as authUser } from "./auth-schema";
 
 export const familyphotoai = pgSchema("familyphotoai");
+
+export const agentCodes = familyphotoai.table(
+  "agent_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    challenge: text("challenge").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("agent_codes_expiry_idx").on(t.expiresAt)],
+);
+
+export const agentTokens = familyphotoai.table(
+  "agent_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("agent_tokens_user_idx").on(t.userId)],
+);
 
 const id = () =>
   text("id")
