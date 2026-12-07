@@ -69,6 +69,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new NextResponse("Not found", { status: 404 });
   }
 
+  if (new URL(req.url).searchParams.get("download") === "1" && shouldWatermark) {
+    return NextResponse.json(
+      { error: "Unlock this free preview before exporting." },
+      { status: 403 },
+    );
+  }
+
   let original: Buffer;
   try {
     original = await readStoredImage(key);

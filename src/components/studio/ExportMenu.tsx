@@ -3,10 +3,13 @@
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import CheckoutButton from "@/components/billing/CheckoutButton";
 
 type ExportMenuProps = {
   imageId: string;
   previewOnly?: boolean;
+  generationId?: string;
+  checkoutDisabled?: boolean;
   triggerLabel?: string;
   triggerClassName?: string;
   triggerVariant?: "button" | "icon";
@@ -27,7 +30,7 @@ const EXPORT_OPTIONS: ExportOption[] = [
     id: "original",
     label: "Original file",
     sub: "Best for phones, sharing, and quick saves",
-    query: "",
+    query: "?download=1",
     basePath: "/api/images",
     method: "GET",
     fileName: (imageId) => `family-photo-${imageId}.jpg`,
@@ -55,6 +58,8 @@ const EXPORT_OPTIONS: ExportOption[] = [
 export default function ExportMenu({
   imageId,
   previewOnly = false,
+  generationId,
+  checkoutDisabled = false,
   triggerLabel = "Export",
   triggerClassName = "btn btn-sm btn-ghost",
   triggerVariant = "button",
@@ -63,13 +68,10 @@ export default function ExportMenu({
   const [activeExport, setActiveExport] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isIcon = triggerVariant === "icon";
-  const exportOptions = previewOnly
-    ? EXPORT_OPTIONS.filter((option) => option.id === "original")
-    : EXPORT_OPTIONS;
 
   const downloadFile = useCallback(
     async (option: ExportOption) => {
-      if (activeExport) return;
+      if (activeExport || previewOnly) return;
       setActiveExport(option.id);
       setError(null);
       try {
@@ -95,7 +97,7 @@ export default function ExportMenu({
         setActiveExport(null);
       }
     },
-    [activeExport, imageId],
+    [activeExport, imageId, previewOnly],
   );
 
   const close = useCallback(() => {
@@ -111,7 +113,7 @@ export default function ExportMenu({
       ? null
       : createPortal(
           <AnimatePresence>
-            {open && (
+            {open && !previewOnly && (
               <motion.div
                 className="fixed inset-0 z-50 flex items-center justify-center p-6"
                 initial={{ opacity: 0 }}
@@ -148,15 +150,9 @@ export default function ExportMenu({
                     </button>
                   </div>
                   <h2 className="serif mt-3 text-3xl tracking-[-0.02em]">Pick a file.</h2>
-                  {previewOnly && (
-                    <p className="mt-2 text-sm text-[color:var(--color-ink-muted)]">
-                      Preview downloads use the watermarked original file. Unlock this photoshoot
-                      for print sizes.
-                    </p>
-                  )}
 
                   <ul className="mt-6 space-y-2.5">
-                    {exportOptions.map((option) => (
+                    {EXPORT_OPTIONS.map((option) => (
                       <ExportRow
                         key={option.id}
                         option={option}
@@ -175,6 +171,21 @@ export default function ExportMenu({
           </AnimatePresence>,
           document.body,
         );
+
+  if (previewOnly) {
+    return (
+      <CheckoutButton
+        packId="single_keepsake"
+        unlockGenerationId={generationId}
+        disabled={checkoutDisabled || !generationId}
+        className={triggerClassName}
+        stopPropagation
+      >
+        <ExportIcon className={isIcon ? "h-4 w-4" : "h-3.5 w-3.5"} />
+        <span className={isIcon ? "sr-only" : undefined}>Unlock to export</span>
+      </CheckoutButton>
+    );
+  }
 
   return (
     <>

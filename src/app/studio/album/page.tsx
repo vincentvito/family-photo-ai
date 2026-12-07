@@ -17,6 +17,13 @@ export default async function AlbumPage() {
     ? await Promise.all([getAlbum(user.id), getRecentShoots(user.id)])
     : [{ items: [] }, []];
 
+  const hasLockedPreviews = items.some(
+    (item) => item.generation.freePreview && !item.creditUsageId,
+  );
+  const hasUnlockedImages = items.some(
+    (item) => !item.generation.freePreview || item.creditUsageId,
+  );
+
   return (
     <main className="mx-auto max-w-6xl px-6 py-12 sm:px-8 sm:py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -36,8 +43,10 @@ export default async function AlbumPage() {
 
         {items.length > 0 && (
           // Download endpoint, not an app route navigation.
-          // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a href="/api/export/album" className="btn btn-ink">
+          <a
+            href={hasUnlockedImages ? "/api/export/album" : "#album-portraits"}
+            className="btn btn-ink"
+          >
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -49,12 +58,16 @@ export default async function AlbumPage() {
             >
               <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5 5 5-5M12 15V3" />
             </svg>
-            Download album (.zip)
+            {!hasUnlockedImages
+              ? "Unlock previews to download album"
+              : hasLockedPreviews
+                ? "Download unlocked portraits (.zip)"
+                : "Download album (.zip)"}
           </a>
         )}
       </div>
 
-      <div className="mt-12">
+      <div id="album-portraits" className="mt-12">
         {items.length === 0 ? <EmptyAlbum /> : <AlbumGrid items={items} />}
       </div>
 

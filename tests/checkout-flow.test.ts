@@ -12,6 +12,9 @@ import { getCheckoutDestination } from "../src/lib/checkout-client";
 import { PRO_PLAN } from "../src/lib/pricing-packs";
 import PreviewPurchasePanel from "../src/components/billing/PreviewPurchasePanel";
 import CheckoutButton from "../src/components/billing/CheckoutButton";
+import ExportMenu from "../src/components/studio/ExportMenu";
+import AlbumGrid from "../src/components/studio/AlbumGrid";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
 let dom: JSDOM;
 let originalFetch: typeof globalThis.fetch;
@@ -100,6 +103,49 @@ const panelProps = {
   onError: () => {},
   onUnlock: () => {},
 };
+
+test("locked exports open the same checkout and never offer a watermarked download", async () => {
+  const requests: { path: unknown; body: unknown }[] = [];
+  globalThis.fetch = async (path, init) => {
+    requests.push({ path, body: JSON.parse(String(init?.body)) });
+    return Response.json({ error: "Checkout unavailable" }, { status: 503 });
+  };
+  const view = render(
+    createElement(ExportMenu, {
+      imageId: "image-123",
+      generationId: "shoot-123",
+      previewOnly: true,
+    }),
+  );
+  fireEvent.click(view.getByRole("button", { name: "Unlock to export" }));
+  await waitFor(() => assert.equal(requests.length, 1));
+  assert.deepEqual(requests[0], {
+    path: "/api/stripe/checkout",
+    body: { packId: "single_keepsake", unlockGenerationId: "shoot-123" },
+  });
+  await view.findByRole("alert");
+  assert.equal(view.queryByText("Original file"), null);
+  assert.equal(view.queryByRole("dialog"), null);
+  view.rerender(createElement(ExportMenu, { imageId: "image-123", previewOnly: false }));
+  fireEvent.click(view.getByRole("button", { name: "Export" }));
+  assert.ok(await view.findByText("Original file"));
+});
+
+test("locked export icons have a clear name and cannot restart checkout while payment is pending", () => {
+  const view = render(
+    createElement(ExportMenu, {
+      imageId: "image-123",
+      generationId: "shoot-123",
+      previewOnly: true,
+      triggerVariant: "icon",
+      checkoutDisabled: true,
+    }),
+  );
+  assert.equal(
+    (view.getByRole("button", { name: "Unlock to export" }) as HTMLButtonElement).disabled,
+    true,
+  );
+});
 
 test("the primary result action requests the $5 pack for that exact shoot, with no pricing detour", async () => {
   let request: { path: unknown; body: unknown } | undefined;
@@ -244,6 +290,87 @@ test("a pending checkout blocks duplicate clicks and a network failure allows a 
   assert.equal(attempts, 2);
   rejectRequest(new Error("Connection interrupted. Please try again."));
   await waitFor(() => assert.equal((button as HTMLButtonElement).disabled, false));
+});
+
+test("keep and export cannot start two checkouts for the same preview", async () => {
+  let attempts = 0;
+  let rejectRequest: (reason: Error) => void = () => {};
+  globalThis.fetch = () => {
+    attempts += 1;
+    return new Promise<Response>((_resolve, reject) => {
+      rejectRequest = reject;
+    });
+  };
+  const view = render(
+    createElement(
+      "div",
+      null,
+      createElement(PreviewPurchasePanel, panelProps),
+      createElement(ExportMenu, {
+        imageId: "image-123",
+        generationId: "shoot-123",
+        previewOnly: true,
+      }),
+    ),
+  );
+  fireEvent.click(view.getByRole("button", { name: "Keep these 4 portraits — $5" }));
+  fireEvent.click(view.getByRole("button", { name: "Unlock to export" }));
+  assert.equal(attempts, 1);
+  rejectRequest(new Error("Please retry"));
+  await waitFor(() =>
+    assert.equal(
+      (view.getByRole("button", { name: "Keep these 4 portraits — $5" }) as HTMLButtonElement)
+        .disabled,
+      false,
+    ),
+  );
+  fireEvent.click(view.getByRole("button", { name: "Unlock to export" }));
+  assert.equal(attempts, 2);
+  rejectRequest(new Error("Please retry"));
+  await view.findByRole("alert");
+});
+
+test("album previews block right-click saving and checkout until the shoot is complete", () => {
+  const router = {
+    bfcacheId: "album-test",
+    back() {},
+    forward() {},
+    refresh() {},
+    push() {},
+    replace() {},
+    prefetch() {},
+  };
+  const item = {
+    image: { id: "image-123", aspectRatio: "1:1", refineInstruction: null },
+    generation: { id: "shoot-123", themeId: "family", freePreview: true, status: "pending" },
+    creditUsageId: null as string | null,
+  };
+  const renderAlbum = () =>
+    createElement(
+      AppRouterContext.Provider,
+      { value: router },
+      createElement(AlbumGrid, { items: [item] }),
+    );
+  const view = render(renderAlbum());
+  const image = view.getByRole("img") as HTMLImageElement;
+  assert.equal(image.draggable, false);
+  assert.equal(fireEvent.contextMenu(image), false);
+  assert.equal(
+    (view.getByRole("button", { name: "Unlock to export" }) as HTMLButtonElement).disabled,
+    true,
+  );
+  item.generation.status = "done";
+  view.rerender(renderAlbum());
+  assert.equal(
+    (view.getByRole("button", { name: "Unlock to export" }) as HTMLButtonElement).disabled,
+    false,
+  );
+  item.creditUsageId = "paid-credit";
+  view.rerender(renderAlbum());
+  assert.equal(view.queryByRole("button", { name: "Unlock to export" }), null);
+  assert.ok(view.getByRole("button", { name: "Export" }));
+  assert.equal(image.draggable, true);
+  assert.equal(fireEvent.contextMenu(image), true);
 });
 
 test("resuming checkout starts once under Strict Mode and does not loop on failure", async () => {

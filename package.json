@@ -35,6 +35,7 @@
     "archiver": "^8.0.0",
     "better-auth": "^1.7.29",
     "clsx": "^2.1.1",
+    "disposable-email-domains": "^1.0.62",
     "drizzle-orm": "^0.45.4",
     "framer-motion": "^12.43.0",
     "nanoid": "5.1.16",

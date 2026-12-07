@@ -6,7 +6,6 @@ import { and, desc, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { retainedGenerationCondition } from "@/lib/retention-queries";
 import { readStoredImage } from "@/lib/storage";
-import { addPreviewWatermark } from "@/lib/watermark";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +46,13 @@ export async function GET() {
   if (rows.length === 0) {
     return NextResponse.json({ error: "Album is empty" }, { status: 404 });
   }
+  const unlockedRows = rows.filter((row) => !row.freePreview || row.creditUsageId);
+  if (unlockedRows.length === 0) {
+    return NextResponse.json(
+      { error: "Unlock the free previews in your album before exporting." },
+      { status: 403 },
+    );
+  }
 
   const archive = new ZipArchive({ zlib: { level: 6 } });
   const pass = new PassThrough();
@@ -54,16 +60,11 @@ export async function GET() {
 
   (async () => {
     try {
-      for (const { image, freePreview, creditUsageId } of rows) {
+      for (const { image } of unlockedRows) {
         const key = `generations/${image.generationId}/${image.fileName}`;
         try {
           const buf = await readStoredImage(key);
-          const shouldWatermark = freePreview && !creditUsageId;
-          const output = shouldWatermark ? await addPreviewWatermark(buf) : buf;
-          const name = shouldWatermark
-            ? image.fileName.replace(/\.[^.]+$/, "-preview.jpg")
-            : image.fileName;
-          archive.append(output, { name });
+          archive.append(buf, { name: image.fileName });
         } catch (err) {
           console.warn(`album export: missing R2 object ${key}`, err);
         }

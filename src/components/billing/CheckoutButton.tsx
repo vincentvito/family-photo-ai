@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PricingPackId } from "@/lib/pricing-packs";
 import { getCheckoutDestination } from "@/lib/checkout-client";
 
+// A preview can have several checkout controls (keep, export, and lightbox).
+// Only one request for that preview may be in flight in this browser tab.
+const pendingPreviewCheckouts = new Set<string>();
+
 export default function CheckoutButton({
   packId,
   planId,
@@ -16,6 +20,7 @@ export default function CheckoutButton({
   disabled = false,
   autoStart = false,
   onPendingChange,
+  stopPropagation = false,
 }: {
   packId?: PricingPackId;
   planId?: string;
@@ -28,6 +33,7 @@ export default function CheckoutButton({
   disabled?: boolean;
   autoStart?: boolean;
   onPendingChange?: (pending: boolean) => void;
+  stopPropagation?: boolean;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +42,8 @@ export default function CheckoutButton({
 
   const startCheckout = useCallback(async () => {
     if (disabled || inFlight.current) return;
+    if (unlockGenerationId && pendingPreviewCheckouts.has(unlockGenerationId)) return;
+    if (unlockGenerationId) pendingPreviewCheckouts.add(unlockGenerationId);
     inFlight.current = true;
     setPending(true);
     onPendingChange?.(true);
@@ -43,6 +51,7 @@ export default function CheckoutButton({
     onError?.("");
 
     const finish = () => {
+      if (unlockGenerationId) pendingPreviewCheckouts.delete(unlockGenerationId);
       inFlight.current = false;
       setPending(false);
       onPendingChange?.(false);
@@ -74,7 +83,10 @@ export default function CheckoutButton({
     <>
       <button
         type="button"
-        onClick={startCheckout}
+        onClick={(event) => {
+          if (stopPropagation) event.stopPropagation();
+          void startCheckout();
+        }}
         disabled={pending || disabled}
         aria-busy={pending}
         className={className}

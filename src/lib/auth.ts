@@ -4,6 +4,7 @@ import { admin, emailOTP } from "better-auth/plugins";
 import { after } from "next/server";
 import { db } from "@/lib/db";
 import { sendAuthOtpEmail, sendWelcomeEmail } from "@/lib/auth-email";
+import { checkSignupEmail } from "@/lib/signup-email-policy";
 import * as authSchema from "@/../db/auth-schema";
 
 const baseURL = process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
@@ -33,6 +34,7 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        before: checkSignupEmail,
         async after(user) {
           after(() =>
             sendWelcomeEmail({ email: user.email, name: user.name }).catch((error) => {

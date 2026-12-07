@@ -14,7 +14,7 @@ type Item = {
     aspectRatio: string;
     refineInstruction: string | null;
   };
-  generation: { themeId: string; freePreview: boolean };
+  generation: { id: string; themeId: string; freePreview: boolean; status: string };
   creditUsageId: string | null;
 };
 
@@ -63,6 +63,12 @@ function AlbumTile({ item }: { item: Item }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/api/images/${item.image.id}`}
+            draggable={!(item.generation.freePreview && !item.creditUsageId)}
+            onContextMenu={
+              item.generation.freePreview && !item.creditUsageId
+                ? (event) => event.preventDefault()
+                : undefined
+            }
             alt="Family portrait"
             className="h-auto w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
@@ -84,6 +90,8 @@ function AlbumTile({ item }: { item: Item }) {
               {removing ? "Removing..." : "Remove"}
             </button>
             <ExportMenu
+              generationId={item.generation.id}
+              checkoutDisabled={item.generation.status !== "done"}
               imageId={item.image.id}
               previewOnly={item.generation.freePreview && !item.creditUsageId}
               triggerClassName="spring-press flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[color:var(--color-ink-muted)] transition-colors hover:bg-[color:var(--color-bg-tinted-coral)] hover:text-[color:var(--color-coral-deep)]"

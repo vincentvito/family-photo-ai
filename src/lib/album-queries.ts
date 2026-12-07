@@ -110,6 +110,8 @@ export async function getAlbum(userId: string) {
         refineInstruction: schema.images.refineInstruction,
       },
       generation: {
+        id: schema.generations.id,
+        status: schema.generations.status,
         themeId: schema.generations.themeId,
         freePreview: schema.generations.freePreview,
       },

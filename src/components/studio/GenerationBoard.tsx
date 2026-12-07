@@ -295,6 +295,10 @@ export default function GenerationBoard({
                     transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <ImageTile
+                      generationId={generationId}
+                      checkoutDisabled={
+                        !done || unlocking || finishingCheckoutUnlock || checkoutReturned
+                      }
                       imageId={img.id}
                       isFavorite={img.isFavorite}
                       rating={img.rating}
@@ -322,12 +326,20 @@ export default function GenerationBoard({
         </div>
       )}
 
-      <ImageLightbox imageId={lightboxImageId} isPreview={isPreview} onClose={closeLightbox} />
+      <ImageLightbox
+        generationId={generationId}
+        checkoutDisabled={!done || unlocking || finishingCheckoutUnlock || checkoutReturned}
+        imageId={lightboxImageId}
+        isPreview={isPreview}
+        onClose={closeLightbox}
+      />
     </div>
   );
 }
 
 const ImageTile = memo(function ImageTile({
+  generationId,
+  checkoutDisabled,
   imageId,
   isFavorite,
   rating,
@@ -335,6 +347,8 @@ const ImageTile = memo(function ImageTile({
   onRegenerateClick,
   onOpenLightbox,
 }: {
+  generationId: string;
+  checkoutDisabled: boolean;
   imageId: string;
   isFavorite: boolean;
   rating: "up" | "down" | null;
@@ -353,6 +367,8 @@ const ImageTile = memo(function ImageTile({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/api/images/${imageId}`}
+          draggable={!isPreview}
+          onContextMenu={isPreview ? (event) => event.preventDefault() : undefined}
           alt="Family portrait"
           decoding="async"
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
@@ -385,6 +401,8 @@ const ImageTile = memo(function ImageTile({
             {isPreview ? "Unlock to regenerate" : "Regenerate"}
           </button>
           <ExportMenu
+            generationId={generationId}
+            checkoutDisabled={checkoutDisabled}
             imageId={imageId}
             previewOnly={isPreview}
             triggerClassName="btn btn-sm pointer-events-auto bg-white/90 text-[color:var(--color-ink)] hover:bg-white"
@@ -449,10 +467,14 @@ function UnavailableTile({ index }: { index: number }) {
 }
 
 function ImageLightbox({
+  generationId,
+  checkoutDisabled,
   imageId,
   isPreview,
   onClose,
 }: {
+  generationId: string;
+  checkoutDisabled: boolean;
   imageId: string | null;
   isPreview: boolean;
   onClose: () => void;
@@ -494,6 +516,8 @@ function ImageLightbox({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/api/images/${imageId}`}
+              draggable={!isPreview}
+              onContextMenu={isPreview ? (event) => event.preventDefault() : undefined}
               alt="Family portrait preview"
               loading="lazy"
               decoding="async"
@@ -506,6 +530,8 @@ function ImageLightbox({
                 </span>
               )}
               <ExportMenu
+                generationId={generationId}
+                checkoutDisabled={checkoutDisabled}
                 imageId={imageId}
                 previewOnly={isPreview}
                 triggerVariant="icon"
