@@ -5,6 +5,7 @@ import {
   createAuthorization,
   hasAdminRole,
   validAuthorize,
+  authorizationCsp,
 } from "@/lib/agent-access";
 const headers = {
   "Content-Type": "text/html; charset=utf-8",
@@ -37,7 +38,12 @@ export async function GET(req: Request) {
     .join("");
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Familyshoot CLI</title><style>body{font-family:system-ui,sans-serif;background:#fbf8f3;color:#292524;margin:0;padding:24px;line-height:1.6}main{max-width:480px;margin:12vh auto;padding:32px;background:white;border:1px solid #e7e0d8;border-radius:16px}h1{font-size:28px;line-height:1.2}button{font:inherit;font-weight:600;cursor:pointer;background:#292524;color:white;border:0;border-radius:8px;padding:12px 20px}button:focus-visible{outline:3px solid #cc6d50;outline-offset:4px}</style><main><h1>Connect Familyshoot CLI</h1><p>Allow this CLI to read aggregate product statistics for 30 days. It cannot change product data or read customer photos.</p><form method="post">${fields}<button type="submit">Connect read-only CLI</button></form><p>Close this page to cancel.</p></main></html>`,
-    { headers },
+    {
+      headers: {
+        ...headers,
+        "Content-Security-Policy": authorizationCsp(url.searchParams.get("redirect_uri")!),
+      },
+    },
   );
 }
 export async function POST(req: Request) {

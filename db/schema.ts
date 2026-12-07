@@ -14,6 +14,63 @@ import { user as authUser } from "./auth-schema";
 
 export const familyphotoai = pgSchema("familyphotoai");
 
+export const mcpClients = familyphotoai.table("mcp_clients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  redirectUris: text("redirect_uris").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const mcpCodes = familyphotoai.table("mcp_codes", {
+  codeHash: text("code_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => authUser.id, { onDelete: "cascade" }),
+  clientId: text("client_id")
+    .notNull()
+    .references(() => mcpClients.id, { onDelete: "cascade" }),
+  redirectUri: text("redirect_uri").notNull(),
+  challenge: text("challenge").notNull(),
+  resource: text("resource").notNull(),
+  scope: text("scope").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+export const mcpGrants = familyphotoai.table(
+  "mcp_grants",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => mcpClients.id, { onDelete: "cascade" }),
+    resource: text("resource").notNull(),
+    scope: text("scope").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("mcp_grants_user_idx").on(t.userId)],
+);
+export const mcpTokens = familyphotoai.table(
+  "mcp_tokens",
+  {
+    accessHash: text("access_hash").primaryKey(),
+    refreshHash: text("refresh_hash").unique(),
+    grantId: text("grant_id")
+      .notNull()
+      .references(() => mcpGrants.id, { onDelete: "cascade" }),
+    accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }).notNull(),
+    refreshUsedAt: timestamp("refresh_used_at", { withTimezone: true }),
+  },
+  (t) => [index("mcp_tokens_grant_idx").on(t.grantId)],
+);
+export const mcpRateLimits = familyphotoai.table("mcp_rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  requests: integer("requests").notNull(),
+});
+
 export const agentCodes = familyphotoai.table(
   "agent_codes",
   {

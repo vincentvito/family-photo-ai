@@ -2,6 +2,8 @@
 
 Read-only product reports for Familyshoot admins. No runtime dependencies. Requires Node.js 24 or later.
 
+For access from Claude without a local installation, use the [remote MCP connector](../docs/remote-mcp.md). It shares these reports and requires browser sign-in as an active admin.
+
 ## Install and connect
 
 From this repository:

@@ -6,6 +6,14 @@ export const hashSecret = (value: string) => createHash("sha256").update(value).
 export const challengeFor = (value: string) =>
   createHash("sha256").update(value).digest("base64url");
 export const newSecret = () => randomBytes(32).toString("base64url");
+// Call only after redirect validation. Chrome/Safari apply form-action to the
+// final callback redirect as well as to the same-origin consent POST.
+export function authorizationCsp(validatedRedirect: string) {
+  const destination = new URL(validatedRedirect);
+  if (!["http:", "https:"].includes(destination.protocol))
+    throw new Error("Invalid callback protocol");
+  return `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${destination.origin}; frame-ancestors 'none'; base-uri 'none'`;
+}
 export function hasAdminRole(role: string | null, banned: boolean) {
   return !banned && !!role?.split(",").some((r) => r.trim().toLowerCase() === "admin");
 }
