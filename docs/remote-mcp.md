@@ -16,21 +16,21 @@ No npm publication is required. Regular users and banned admins cannot authorize
 
 Manage and revoke your connections at `https://familyshoot.com/admin/connectors`. Revocation blocks both access tokens and refresh tokens. Disconnecting the client UI alone is not guaranteed to revoke server credentials; use this page when removing access. CLI credentials remain separate.
 
-The Claude hosted callback and Claude Code loopback callbacks work by default. Other MCP apps can use the same protocol, but their exact HTTPS callback URLs must first be listed in `FAMILYSHOOT_MCP_REDIRECT_URIS`. Do not add wildcard destinations. This is a custom connector for two admins, not a public directory listing.
+The server supports standard remote MCP clients with Streamable HTTP and OAuth authorization-code + S256 PKCE using Dynamic Client Registration (DCR). Clients register their own exact HTTPS callbacks or native HTTP loopback callbacks; no vendor callback allowlist is required. Registration alone grants no data access. An active admin must approve each connection. Clients that only support local stdio or lack OAuth DCR need a compatible bridge or client. This is a custom connector for two admins, not a public directory listing.
 
 ## Tools
 
-| Tool | Evidence |
-| --- | --- |
-| `get_product_stats` | Signups, shoot usage, purchases, and preview conversion |
-| `get_generation_usage` | Free-preview or credit-funded shoot outcomes and image counts |
-| `get_sales_counts` | Purchases, gifts, current refunds and subscription states |
-| `get_style_quality` | Style use, favorites, sample sizes and rating coverage |
-| `get_image_feedback` | Aggregate ratings by style, model or method |
-| `get_preview_conversion` | Mature conversion cohorts and immature users |
-| `get_product_catalog` | Public style descriptions and current offers |
-| `get_content_opportunities` | Suggested topics with measured evidence |
-| `get_content_evidence` | Evidence for one style |
+| Tool                        | Evidence                                                      |
+| --------------------------- | ------------------------------------------------------------- |
+| `get_product_stats`         | Signups, shoot usage, purchases, and preview conversion       |
+| `get_generation_usage`      | Free-preview or credit-funded shoot outcomes and image counts |
+| `get_sales_counts`          | Purchases, gifts, current refunds and subscription states     |
+| `get_style_quality`         | Style use, favorites, sample sizes and rating coverage        |
+| `get_image_feedback`        | Aggregate ratings by style, model or method                   |
+| `get_preview_conversion`    | Mature conversion cohorts and immature users                  |
+| `get_product_catalog`       | Public style descriptions and current offers                  |
+| `get_content_opportunities` | Suggested topics with measured evidence                       |
+| `get_content_evidence`      | Evidence for one style                                        |
 
 The tools use the same report service as the CLI. They retain definitions, periods, sample sizes and data gaps. All have `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`. There are no arbitrary SQL tools or product mutation tools.
 
@@ -50,8 +50,7 @@ Existing `DATABASE_URL` and `BETTER_AUTH_SECRET` are required. The latter signs 
 
 Optional environment variables:
 
-- `FAMILYSHOOT_MCP_REDIRECT_URIS`: comma-separated exact HTTPS callbacks for additional MCP clients. The Claude callback is always allowed. No remote metadata is fetched.
-- `FAMILYSHOOT_MCP_ALLOWED_ORIGINS`: comma-separated exact origins for browser-based MCP clients such as a local Inspector. The canonical app origin and `https://claude.ai` are allowed by default. Discovery, registration, token, revocation and MCP routes support preflight and expose the authentication challenge to allowed origins. Cookie credentials are not enabled; MCP requests use bearer tokens. Requests without Origin work for server-to-server clients. Unknown Origin values are rejected. Browser consent POSTs require the app origin specifically.
+- `FAMILYSHOOT_MCP_ALLOWED_ORIGINS`: comma-separated exact origins for browser-based MCP clients such as a local Inspector. The canonical app origin and the Claude, ChatGPT, and Antigravity hosted origins are allowed by default. Discovery, registration, token, revocation and MCP routes support preflight and expose the authentication challenge to allowed origins. Cookie credentials are not enabled; MCP requests use bearer tokens. Requests without Origin work for server-to-server clients. Unknown Origin values are rejected. Browser consent POSTs require the app origin specifically.
 
 For local tests, set the MCP and Better Auth origins to the same `http://localhost:3010` value. HTTP loopback origins are allowed only outside production. A real hosted Claude client cannot reach localhost; use a properly configured HTTPS preview or tunnel and its matching auth origin for that test. No tunnel is opened automatically.
 
@@ -60,7 +59,7 @@ For local tests, set the MCP and Better Auth origins to the same `http://localho
 - Streamable HTTP at `/api/mcp`, official SDK, Node runtime, stateless JSON responses. No process-local sessions, SSE subscriptions, or legacy SSE transport. Authorized GET and DELETE receive 405. Unauthenticated requests receive 401 before protocol handling.
 - Resource metadata at `/.well-known/oauth-protected-resource/api/mcp` and the root fallback; issuer metadata at `/.well-known/oauth-authorization-server`.
 - OAuth endpoints: `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/oauth/revoke`.
-- Dynamic registration accepts JSON and issues public clients (`token_endpoint_auth_method=none`). Equivalent registrations reuse a client ID. Names are untrusted labels and do not grant authority. Redirects are limited to the hosted Claude callback, loopback `/callback`, or the explicit configured list.
+- Dynamic registration accepts JSON and issues public clients (`token_endpoint_auth_method=none`). Equivalent registrations reuse a client ID. Names are untrusted labels and do not grant authority. Redirects accept HTTPS or native HTTP loopback (`localhost`, `127.0.0.1`). Credentials, fragments, wildcard hosts, control characters and remote plain HTTP are rejected. HTTPS callbacks match the registered URI exactly. Native loopback callbacks may vary only by port, retaining the host, path and query. IPv6-literal callbacks are rejected because Chromium blocks them under the consent page's restricted form policy; native clients must use IPv4 or localhost. No callback URL or remote client metadata is fetched.
 - Authorization requires an existing active admin session, explicit consent, same-origin POST and a signed ten-minute form tied to the admin and full request. The page shows the destination host and warns about local callbacks. Its form policy permits the validated callback origin so Chrome and Safari can complete the redirect after approval.
 - Codes expire after two minutes, are stored as hashes, and are consumed atomically. Client, redirect, resource, and S256 verifier must match. Loopback ports may vary at authorization; the exact selected URI is bound to the code exchange.
 - Access tokens expire after one hour. `offline_access` grants a refresh token; each refresh rotates it. A reused refresh token revokes its whole grant. Grant lifetime is at most 30 days, then browser sign-in is required again. Parallel or replayed refresh can revoke the connection; clients must serialize refresh.
@@ -84,3 +83,33 @@ References used for this implementation:
 - [Claude OAuth requirements](https://claude.com/docs/connectors/building/authentication)
 - [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 - [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+
+## Connect from ChatGPT
+
+Use the same server URL with OAuth. In advanced OAuth settings, use discovered metadata and Dynamic Client Registration (DCR), with public-client authentication (`none`). Leave the client ID and secret empty. The server advertises RFC 9207 issuer identification and includes the exact issuer in successful and denied callbacks. This permits ChatGPT's stable callback `https://chatgpt.com/connector_platform_oauth_redirect` without a wildcard allowlist.
+
+Both stable and callback-ID-specific ChatGPT redirects can register. They remain bound to their exact client registration; no wildcard matching is used. If a prior failed setup cached old discovery metadata, create a fresh connection after deployment.
+
+Consent and connection-management HTML pages use `Referrer-Policy: same-origin`. This preserves the browser's Origin header on form POSTs while omitting referrers to external callbacks. Token and API responses retain `no-referrer`. Missing, null and untrusted form origins remain rejected.
+
+Reference: [OpenAI OAuth and stable callback requirements](https://developers.openai.com/plugins/build/auth#protect-callbacks-with-issuer-identification).
+
+## Antigravity and other agents
+
+Antigravity supports remote MCP OAuth with DCR. Use:
+
+```json
+{
+  "mcpServers": {
+    "familyshoot": {
+      "serverUrl": "https://familyshoot.com/api/mcp"
+    }
+  }
+}
+```
+
+Select Authenticate and complete the Familyshoot admin sign-in. Antigravity may ask you to copy its displayed authorization code back into the app. Both its local callback (`https://antigravity.google/oauth-callback`) and Remote Agents callback (`https://antigravity.google.com/oauth/callback`) are covered by integration tests. See the [Antigravity MCP guide](https://antigravity.google/docs/mcp).
+
+For other native or server-hosted agents, use the same URL with Streamable HTTP and automatic OAuth/DCR. Each client keeps its own credentials. No vendor-specific token or client ID is required. Browser-only MCP clients from a different origin also need their exact browser origin in `FAMILYSHOOT_MCP_ALLOWED_ORIGINS` so they pass the MCP origin check; this does not change callback registration or admin consent. Do not put Familyshoot credentials in configuration files or chat.
+
+The integration suite tests the official MCP client against the callback URLs for Claude, ChatGPT, both Antigravity surfaces, an unrelated HTTPS client and a native callback with a different path. These tests verify protocol compatibility, not a completed sign-in inside each vendor's app.

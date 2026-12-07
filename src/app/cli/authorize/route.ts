@@ -10,7 +10,8 @@ import {
 const headers = {
   "Content-Type": "text/html; charset=utf-8",
   "Cache-Control": "no-store",
-  "Referrer-Policy": "no-referrer",
+  // Preserve Origin on same-origin form POSTs; omit referrers to external callbacks.
+  "Referrer-Policy": "same-origin",
   "Content-Security-Policy":
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };

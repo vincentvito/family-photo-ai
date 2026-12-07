@@ -3,6 +3,7 @@ function metadata() {
   const origin = mcpOrigin();
   return oauthJson({
     issuer: origin,
+    authorization_response_iss_parameter_supported: true,
     authorization_endpoint: `${origin}/oauth/authorize`,
     token_endpoint: `${origin}/oauth/token`,
     registration_endpoint: `${origin}/oauth/register`,

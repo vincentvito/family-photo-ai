@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth-helpers";
 import { authorizationCsp } from "@/lib/agent-access";
 import {
   activeAdmin,
+  authorizationCallback,
   authorizationRequest,
   checkOrigin,
   consentSignature,
@@ -22,7 +23,8 @@ const escape = (s: string) =>
 const headers = {
   "Content-Type": "text/html; charset=utf-8",
   "Cache-Control": "no-store",
-  "Referrer-Policy": "no-referrer",
+  // Preserve Origin on same-origin form POSTs; omit referrers to external callbacks.
+  "Referrer-Policy": "same-origin",
   "Content-Security-Policy":
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
@@ -72,10 +74,7 @@ export async function POST(req: Request) {
     let location: string;
     if (body.get("decision") === "allow") location = await issueCode(user.id, p);
     else {
-      const u = new URL(a.redirect);
-      u.searchParams.set("error", "access_denied");
-      u.searchParams.set("state", a.state);
-      location = u.toString();
+      location = authorizationCallback(a.redirect, a.state, { error: "access_denied" });
     }
     return new Response(null, { status: 303, headers: { ...headers, Location: location } });
   } catch (error) {

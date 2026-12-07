@@ -78,6 +78,9 @@ export function checkOrigin(req: Request, required = false) {
   const allowed = new Set([
     mcpOrigin(),
     "https://claude.ai",
+    "https://chatgpt.com",
+    "https://antigravity.google",
+    "https://antigravity.google.com",
     ...(process.env.FAMILYSHOOT_MCP_ALLOWED_ORIGINS ?? "")
       .split(",")
       .map((x) => x.trim())
@@ -194,8 +197,6 @@ function loopback(u: URL) {
   return (
     u.protocol === "http:" &&
     ["localhost", "127.0.0.1"].includes(u.hostname) &&
-    u.pathname === "/callback" &&
-    !u.search &&
     !u.hash &&
     !u.username &&
     !u.password
@@ -203,17 +204,21 @@ function loopback(u: URL) {
 }
 export function allowedRedirect(value: string) {
   try {
+    // DCR is client-neutral. Registration does not grant data access: every
+    // callback is still bound to its client, signed admin consent, and PKCE.
+    if (value.length > 2048 || /[\u0000-\u0020\u007f\\#]/.test(value)) return false;
     const u = new URL(value);
-    if (u.username || u.password || u.hash || value.length > 2048) return false;
-    if (loopback(u)) return true;
-    const configured = (process.env.FAMILYSHOOT_MCP_REDIRECT_URIS ?? "")
-      .split(",")
-      .map((x) => x.trim())
-      .filter(Boolean);
-    return (
-      u.protocol === "https:" &&
-      ["https://claude.ai/api/mcp/auth_callback", ...configured].includes(value)
-    );
+    // Chromium does not support IPv6 literals in CSP host sources. Reject them
+    // at registration instead of accepting a callback the consent page blocks.
+    if (
+      u.username ||
+      u.password ||
+      u.hash ||
+      u.hostname.includes("*") ||
+      u.hostname.startsWith("[")
+    )
+      return false;
+    return u.protocol === "https:" || loopback(u);
   } catch {
     return false;
   }
@@ -223,7 +228,11 @@ export function redirectMatches(registered: string, requested: string) {
   if (registered === requested) return true;
   const a = new URL(registered),
     b = new URL(requested);
-  return loopback(a) && loopback(b) && a.hostname === b.hostname;
+  // RFC 8252 permits only the ephemeral port to vary. Comparing parsed paths
+  // would also accept dot-segment and URL normalization changes.
+  const withoutPort = (value: string) =>
+    value.replace(/^(http:\/\/(?:localhost|127\.0\.0\.1))(?::\d+)?(?=[/?]|$)/i, "$1");
+  return loopback(a) && loopback(b) && withoutPort(registered) === withoutPort(requested);
 }
 export async function registerClient(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input))
@@ -340,6 +349,19 @@ export function verifyConsent(userId: string, query: string, expires: string, si
   )
     throw new OAuthError("access_denied", "Consent expired. Connect again.", 403);
 }
+// All OAuth callback responses identify this issuer (RFC 9207), including denial.
+// Callers must first validate the redirect against the registered client.
+export function authorizationCallback(
+  redirect: string,
+  state: string,
+  result: { code: string } | { error: string },
+) {
+  const url = new URL(redirect);
+  url.searchParams.set("iss", mcpOrigin());
+  url.searchParams.set("state", state);
+  for (const [key, value] of Object.entries(result)) url.searchParams.set(key, value);
+  return url.toString();
+}
 export async function issueCode(userId: string, p: URLSearchParams) {
   const a = await authorizationRequest(p);
   await activeAdmin(userId);
@@ -348,10 +370,7 @@ export async function issueCode(userId: string, p: URLSearchParams) {
   await db.execute(
     sql`insert into familyphotoai.mcp_codes(code_hash,user_id,client_id,redirect_uri,challenge,resource,scope,expires_at) values (${hashSecret(code)},${userId},${a.clientId},${a.redirect},${a.challenge},${a.resource},${a.scope},now()+interval '2 minutes')`,
   );
-  const url = new URL(a.redirect);
-  url.searchParams.set("code", code);
-  url.searchParams.set("state", a.state);
-  return url.toString();
+  return authorizationCallback(a.redirect, a.state, { code });
 }
 type Executor = Pick<typeof db, "execute">;
 async function tokenPair(tx: Executor, grant: { id: string; scope: string }) {
