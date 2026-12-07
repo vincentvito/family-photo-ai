@@ -9,6 +9,7 @@ import { GENERATION_MODEL_IDS, MODEL_CATALOG } from "../src/lib/replicate/models
 import {
   createReferencePredictions,
   createSavedReferencePrediction,
+  createSinglePrediction,
 } from "../src/lib/replicate/generate";
 import { resolveGenerationMethod } from "../src/lib/generation-method";
 import { THEMES } from "../src/lib/themes";
@@ -216,29 +217,62 @@ test("provider receives exact saved prompt and order for launch and retry", asyn
     await createSavedReferencePrediction(input);
     const request = requests.at(-1)!;
     const isNano = modelId === "nanobanana" || modelId === "nano-banana-pro";
-    const imageField = isNano ? "image_input" : "input_images";
-    const expectedFields = isNano
-      ? [
-          "prompt",
-          "image_input",
-          "aspect_ratio",
-          "resolution",
-          "output_format",
-          ...(modelId === "nano-banana-pro" ? ["safety_filter_level"] : []),
-        ]
-      : [
-          "prompt",
-          "input_images",
-          "aspect_ratio",
-          "quality",
-          "number_of_images",
-          "output_format",
-          "moderation",
-        ];
+    const isFlux = modelId === "flux-3-image";
+    const imageField = isFlux ? "images" : isNano ? "image_input" : "input_images";
+    const expectedFields = isFlux
+      ? ["prompt", "images", "aspect_ratio", "resolution", "output_format", "grounding"]
+      : isNano
+        ? [
+            "prompt",
+            "image_input",
+            "aspect_ratio",
+            "resolution",
+            "output_format",
+            ...(modelId === "nano-banana-pro" ? ["safety_filter_level"] : []),
+          ]
+        : [
+            "prompt",
+            "input_images",
+            "aspect_ratio",
+            "quality",
+            "number_of_images",
+            "output_format",
+            "moderation",
+          ];
     assert.deepEqual(Object.keys(request.input).sort(), expectedFields.sort(), modelId);
     assert.deepEqual(request.input[imageField], referenceInputUrls(input), modelId);
     assert.equal(request.input.prompt, input.prompt, modelId);
     assert.equal(request.input.aspect_ratio, "2:3", modelId);
     assert.equal(request.model, MODEL_CATALOG[modelId].slug, modelId);
+    if (isFlux) {
+      assert.equal(input.providerSettings.resolution, "1k");
+      assert.equal(request.input.resolution, "1k");
+      assert.equal(request.input.output_format, "jpg");
+      assert.equal(request.input.grounding, false);
+    }
   }
+  await createSinglePrediction({
+    modelId: "flux-3-image",
+    basePrompt: "A family portrait",
+    variantIndex: 0,
+    aspectRatio: "3:2",
+    imageUrls: ["https://images.example.com/selfie.jpg"],
+  });
+  const fluxRequest = requests.at(-1)!;
+  assert.equal(fluxRequest.model, "black-forest-labs/flux-3-image");
+  assert.equal(fluxRequest.input.resolution, "1k");
+  assert.equal(fluxRequest.input.aspect_ratio, "3:2");
+  assert.deepEqual(fluxRequest.input.images, ["https://images.example.com/selfie.jpg"]);
+  const requestCount = requests.length;
+  await assert.rejects(
+    createSinglePrediction({
+      modelId: "flux-3-image",
+      basePrompt: "A family portrait",
+      variantIndex: 0,
+      aspectRatio: "1:1",
+      imageUrls: Array.from({ length: 11 }, (_, i) => `https://images.example.com/${i}.jpg`),
+    }),
+    /at most 10 reference images/,
+  );
+  assert.equal(requests.length, requestCount);
 });

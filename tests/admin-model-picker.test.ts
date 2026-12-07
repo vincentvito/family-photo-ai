@@ -38,6 +38,13 @@ test("admin can select Flare, confirm high quality, and save the default", async
     await waitFor(() => assert.ok(view.getByText("Saved.")));
     assert.deepEqual(requests, [{ modelId: "gpt-image-2.5-flare" }]);
     assert.match(view.getByRole("button", { name: /GPT Image 2.5 Flare/ }).className, /shadow-/);
+    fireEvent.click(view.getByRole("button", { name: /FLUX 3 Image/ }));
+    const fluxDialog = await view.findByRole("dialog");
+    assert.match(fluxDialog.textContent ?? "", /1K resolution/);
+    assert.equal(requests.length, 1);
+    fireEvent.click(view.getByRole("button", { name: "Change default" }));
+    await waitFor(() => assert.equal(requests.length, 2));
+    assert.deepEqual(requests[1], { modelId: "flux-3-image" });
   } finally {
     cleanup();
     await new Promise((resolve) => setTimeout(resolve, 250));

@@ -30,7 +30,7 @@ export type ReferenceOutputInput = {
   modelSlug: ModelSlug;
   providerSettings: {
     quality?: "low" | "medium" | "high" | "auto";
-    resolution?: "1K" | "2K";
+    resolution?: "1K" | "2K" | "1k";
     outputFormat: "jpg" | "jpeg" | "png";
     moderation?: "low";
     safetyFilterLevel?: "block_only_high";
@@ -127,15 +127,17 @@ export function buildReferenceOutputInputs(args: {
       modelId: args.modelId,
       modelSlug: MODEL_CATALOG[args.modelId].slug,
       providerSettings:
-        args.modelId === "nanobanana"
-          ? { resolution: "1K", outputFormat: "jpg" }
-          : args.modelId === "nano-banana-pro"
-            ? { resolution: "2K", outputFormat: "jpg", safetyFilterLevel: "block_only_high" }
-            : {
-                quality: MODEL_CATALOG[args.modelId].gptImageQuality ?? "medium",
-                outputFormat: MODEL_CATALOG[args.modelId].provider === "openai" ? "png" : "jpeg",
-                moderation: "low",
-              },
+        args.modelId === "flux-3-image"
+          ? { resolution: "1k", outputFormat: "jpg" }
+          : args.modelId === "nanobanana"
+            ? { resolution: "1K", outputFormat: "jpg" }
+            : args.modelId === "nano-banana-pro"
+              ? { resolution: "2K", outputFormat: "jpg", safetyFilterLevel: "block_only_high" }
+              : {
+                  quality: MODEL_CATALOG[args.modelId].gptImageQuality ?? "medium",
+                  outputFormat: MODEL_CATALOG[args.modelId].provider === "openai" ? "png" : "jpeg",
+                  moderation: "low",
+                },
       prompt: buildReferencePrompt({
         themeId,
         subjects: args.subjects,

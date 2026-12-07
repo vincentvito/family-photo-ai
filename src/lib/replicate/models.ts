@@ -5,6 +5,8 @@ import type { AspectRatio } from "@/lib/providers/types";
  * value here and the change propagates to generation, refinement, and upscale.
  */
 export const MODELS = {
+  /** Black Forest Labs FLUX 3 Image, configured for 1K admin tests. */
+  flux3Image: "black-forest-labs/flux-3-image",
   /** Google Nano Banana 2 - used for both initial generation and refinement. */
   nanoBanana: "google/nano-banana-2",
   /** Google Nano Banana Pro - higher-resolution image generation/editing model. */
@@ -30,6 +32,7 @@ export type ModelSlug = (typeof MODELS)[keyof typeof MODELS];
  * admin can see cost before kicking off a shoot.
  */
 export type GenerationModelId =
+  | "flux-3-image"
   | "nanobanana"
   | "nano-banana-pro"
   | "gpt-image-2"
@@ -63,6 +66,15 @@ const SUPPORTED_ASPECTS: readonly AspectRatio[] = ["1:1", "3:2", "2:3"];
 const OPENAI_OUTPUT_PRICE_LABEL = "US$30 / 1M output tokens";
 
 export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
+  "flux-3-image": {
+    id: "flux-3-image",
+    slug: MODELS.flux3Image,
+    label: "FLUX 3 Image · 1K",
+    priceUsd: null,
+    priceLabel: "See Replicate pricing",
+    tierLabel: "1K resolution",
+    supportedAspectRatios: SUPPORTED_ASPECTS,
+  },
   "openai-sunburst-medium": {
     id: "openai-sunburst-medium",
     slug: MODELS.gptImage25Sunburst,
