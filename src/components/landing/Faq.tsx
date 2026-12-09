@@ -95,10 +95,10 @@ export default function Faq() {
   const t = useTranslations("Landing.Faq");
   const faqs = (t.raw("items") as FaqItem[] | undefined) ?? englishFaqs;
   return (
-    <section id="faq" className="px-6 py-20 sm:px-8 sm:py-28">
-      <div className="mx-auto max-w-6xl">
+    <section id="faq" className="scroll-mt-28 px-6 py-20 sm:px-8 sm:py-28">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <Reveal>
-          <div className="max-w-3xl">
+          <div className="lg:sticky lg:top-36">
             <span className="chip chip-sage">
               <span className="dot dot-sage" />
               {t("chip")}
@@ -109,18 +109,35 @@ export default function Faq() {
           </div>
         </Reveal>
 
-        <div className="mt-10 divide-y divide-[color:var(--color-line)] border-y border-[color:var(--color-line)]">
-          {faqs.map((faq, index) => (
-            <Reveal key={faq.question} delay={index * 0.05}>
-              <div className="grid gap-3 py-7 md:grid-cols-[0.8fr_1.2fr] md:gap-10">
-                <h3 className="serif text-2xl leading-tight">{faq.question}</h3>
-                <p className="text-[0.98rem] leading-relaxed text-[color:var(--color-ink-muted)]">
+        <Reveal delay={0.06}>
+          <div className="divide-y divide-[color:var(--color-line)] border-y border-[color:var(--color-line)]">
+            {faqs.map((faq, index) => (
+              <details key={faq.question} className="faq-item group" open={index === 0}>
+                <summary className="flex items-start justify-between gap-6 py-5 text-left">
+                  <h3 className="serif text-xl leading-snug sm:text-[1.35rem]">{faq.question}</h3>
+                  <span
+                    className="faq-icon mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--color-line-strong)] text-[color:var(--color-ink-muted)] group-hover:border-[color:var(--color-ink)] group-hover:text-[color:var(--color-ink)]"
+                    aria-hidden
+                  >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </span>
+                </summary>
+                <p className="max-w-2xl pb-6 pr-12 text-[0.98rem] leading-relaxed text-[color:var(--color-ink-muted)]">
                   {faq.answer}
                 </p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+              </details>
+            ))}
+          </div>
+        </Reveal>
       </div>
     </section>
   );

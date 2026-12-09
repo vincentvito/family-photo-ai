@@ -16,14 +16,18 @@ type NavLink = {
 export default function Nav({
   links,
   topOffsetClass = "top-0",
+  tone = "light",
 }: {
   links?: NavLink[];
   topOffsetClass?: string;
+  /** "dark" when the page opens on a dark hero: the bar reads light until it docks on scroll. */
+  tone?: "light" | "dark";
 }) {
   const locale = useLocale() as Locale;
   const t = useTranslations("Nav");
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const onDark = tone === "dark" && !scrolled;
   const navLinks = links ?? [
     { href: "#gallery", label: t("gallery") },
     { href: "/trending", label: `${t("trending")} 🔥` },
@@ -52,17 +56,17 @@ export default function Nav({
             : "bg-transparent border border-transparent"
         }`}
       >
-        <BrandLogo href={localizePath("/", locale)} />
+        <BrandLogo href={localizePath("/", locale)} tone={onDark ? "light" : "dark"} />
 
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-6 lg:flex">
           {navLinks.map((link) => (
-            <NavAnchor key={link.href} href={link.href}>
+            <NavAnchor key={link.href} href={link.href} onDark={onDark}>
               {link.label}
             </NavAnchor>
           ))}
         </div>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <LocaleSwitcher />
           <LocalizedLink href="/sign-in?next=/studio/roster" className="btn btn-coral btn-sm">
             {t("startShoot")}
@@ -72,7 +76,7 @@ export default function Nav({
         <button
           type="button"
           onClick={() => setOpen((isOpen) => !isOpen)}
-          className="spring-press inline-flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg-elevated)] text-[color:var(--color-ink)] shadow-[var(--shadow-sm)] md:hidden"
+          className="spring-press inline-flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg-elevated)] text-[color:var(--color-ink)] shadow-[var(--shadow-sm)] lg:hidden"
           aria-label={open ? t("closeMenu") : t("openMenu")}
           aria-expanded={open}
         >
@@ -92,7 +96,7 @@ export default function Nav({
         </button>
 
         {open && (
-          <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--color-line)] bg-[color:var(--color-bg-elevated)] p-2 shadow-[var(--shadow-lg)] md:hidden">
+          <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--color-line)] bg-[color:var(--color-bg-elevated)] p-2 shadow-[var(--shadow-lg)] lg:hidden">
             <div className="px-2 pb-2">
               <LocaleSwitcher />
             </div>
@@ -115,9 +119,20 @@ export default function Nav({
   );
 }
 
-function NavAnchor({ href, children }: { href: string; children: ReactNode }) {
-  const className =
-    "text-sm text-[color:var(--color-ink-muted)] transition-colors hover:text-[color:var(--color-ink)]";
+function NavAnchor({
+  href,
+  children,
+  onDark = false,
+}: {
+  href: string;
+  children: ReactNode;
+  onDark?: boolean;
+}) {
+  const className = `whitespace-nowrap text-sm transition-colors ${
+    onDark
+      ? "text-[color:rgba(251,248,243,0.78)] hover:text-white"
+      : "text-[color:var(--color-ink-muted)] hover:text-[color:var(--color-ink)]"
+  }`;
 
   if (href.startsWith("/")) {
     return (
