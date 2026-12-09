@@ -11,10 +11,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
-const envText = await fs.readFile(".env", "utf8").catch(() => "");
-for (const line of envText.split("\n")) {
-  const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
-  if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+// Same precedence as Next.js: the shell wins, then .env.local, then .env.
+for (const envFile of [".env.local", ".env"]) {
+  const envText = await fs.readFile(envFile, "utf8").catch(() => "");
+  for (const line of envText.split("\n")) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
 }
 
 const TOKEN = process.env.REPLICATE_API_TOKEN;
@@ -24,6 +27,9 @@ if (!TOKEN) {
 }
 
 const FORCE = process.argv.includes("--force");
+// --only=<id prefix> limits the run to matching jobs, e.g.
+//   node scripts/generate-landing-samples.mjs --only=theme-card-christmas- --force
+const ONLY = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--only=".length);
 
 const Replicate = (await import("replicate")).default;
 const replicate = new Replicate({ auth: TOKEN });
@@ -194,6 +200,56 @@ const jobs = [
   themeCover(
     "theme-card-christmas",
     "Christmas card style family portrait in front of a wreath-lit front door, snow on the step, warm interior glow, elegant composition with generous negative space on the left, classic forest-green cranberry cream palette. No text.",
+  ),
+  themeCover(
+    "theme-card-christmas-matching-pajamas",
+    "Christmas card style family portrait: a family of four with a golden retriever sitting close together on a living-room rug in matching red-and-green plaid pajamas on Christmas morning, softly lit evergreen tree and plainly wrapped gifts behind, mugs of cocoa, warm tree-light bokeh and soft window light, calm wall space above for a greeting. Candid lifestyle photography, cranberry, evergreen and cream palette. No text, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-tree-farm",
+    "Christmas card style family portrait: a family of four with a golden retriever standing between long rows of snowy evergreens at a Christmas tree farm, a fresh-cut tree on a wooden sled beside them, plaid scarves, wool coats and knit hats, bright overcast snow light, pale winter sky above left clear for a greeting. Fresh outdoor holiday photography, evergreen, white, tartan red and camel palette. No text, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-gingerbread-kitchen",
+    "Christmas card style family portrait: a family of four gathered behind a flour-dusted wooden kitchen counter decorating a gingerbread house, trays of iced cookies, linen aprons, cinnamon sticks and evergreen sprigs, soft window light and warm pendant-lamp glow, calm wall space above for a greeting. Editorial home-baking photography, gingerbread brown, icing white, cranberry and sage palette. No text, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-fireside-stockings",
+    "Christmas card style family portrait: a family of four with a golden retriever beside a classic living-room fireplace, painted mantel with thick evergreen garland and plain knit stockings, brass candlesticks, an armchair and wool rug, warm firelight behind a screen and soft lamp light on faces, quiet wall space above the mantel for a greeting. Timeless holiday portrait photography, deep green, ivory, burgundy and brass palette. No text, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-nordic-minimal",
+    "Christmas card style family portrait: a family of four seated close together on a sheepskin in a bright Scandinavian-style room, white walls, pale wood floor, a small undecorated fir in a woven basket, hanging paper stars and bare winter branches in a ceramic vase, oatmeal and cream knitwear, soft diffused window daylight, broad clean white wall above for a greeting. Minimal Nordic lifestyle photography, matte neutral palette. No text, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-black-gold",
+    "Christmas card style family portrait: a family of four in formal black evening wear posed in an elegant studio against a deep charcoal backdrop, clusters of gold and champagne ornaments, tall taper candles in brass holders, black velvet drapery, sculpted warm key light with golden glints, dark open space above for a greeting. Formal holiday editorial photography, black, gold, champagne and ivory palette. No text, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-vintage-postcard",
+    "Christmas card style family portrait in the look of a hand-tinted 1950s postcard: a family of four posed beside a tinsel-trimmed Christmas tree in a mid-century living room, glass baubles, a patterned armchair, parcels tied with string, wood paneling, period knitwear, warm tungsten light with soft flash fill, cream paper border area for a greeting. Faded red, teal, mustard and cream palette, subtle halftone and paper grain. No text, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-market-lights",
+    "Christmas card style family portrait: a family of four standing close together at an outdoor winter market at dusk, wooden stalls with evergreen swags, strings of warm bulbs overhead, light snowfall, wool coats, scarves and steaming mugs of hot chocolate, blue-hour light with warm golden bokeh, blurred lights and sky above for a greeting. Cinematic evening holiday photography, midnight blue, amber, evergreen and cranberry palette. No text, no signage, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-funny-sweaters",
+    "Christmas card style family portrait: a family of four with a golden retriever in loud festive knit sweaters with pom-poms, reindeer shapes and zigzag patterns, striking cheerful playful poses on a bright seamless holiday-red studio backdrop, tinsel garlands and oversized paper snowflakes, bright even studio light, clean backdrop above for a greeting. Playful pop holiday studio photography, saturated red, green, white and gold palette. No text, no slogans, no logos.",
+    { aspect: "2:3" },
+  ),
+  themeCover(
+    "theme-card-christmas-beach",
+    "Christmas card style family portrait: a family of four with a golden retriever barefoot on a sunny tropical beach with pale sand and turquoise water, a small palm wrapped in warm fairy lights and a driftwood tree hung with shell ornaments beside them, breezy white linen clothing with red accents, warm late-afternoon golden backlight, open bright sky above for a greeting. Sunny coastal holiday photography, turquoise, sand, white and coral red palette. No text, no logos.",
+    { aspect: "2:3" },
   ),
   themeCover(
     "theme-card-easter",
@@ -386,10 +442,20 @@ function runInBatches(items, size, worker) {
   });
 }
 
-console.log(`⋯ generating ${jobs.length} landing samples via ${MODEL}`);
-console.log(`  (1× 4K hero, ${jobs.length - 1}× 2K, ${FORCE ? "forcing regen" : "resumable"})`);
+const selectedJobs = ONLY ? jobs.filter((job) => job.id.startsWith(ONLY)) : jobs;
+if (ONLY && selectedJobs.length === 0) {
+  console.error(`No jobs match --only=${ONLY}`);
+  process.exit(1);
+}
+
+console.log(`⋯ generating ${selectedJobs.length} landing samples via ${MODEL}`);
+console.log(
+  ONLY
+    ? `  (only "${ONLY}*", ${FORCE ? "forcing regen" : "resumable"})`
+    : `  (1× 4K hero, ${jobs.length - 1}× 2K, ${FORCE ? "forcing regen" : "resumable"})`,
+);
 const startedAt = Date.now();
-const results = await runInBatches(jobs, 6, runJob);
+const results = await runInBatches(selectedJobs, 6, runJob);
 const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
 
 const skipped = results.filter((r) => r.ok && r.result.skipped).length;

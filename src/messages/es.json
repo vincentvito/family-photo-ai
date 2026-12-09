@@ -438,25 +438,50 @@
       "create": "Crear esta tarjeta",
       "designs": [
         {
-          "name": "Mañana de Navidad",
-          "note": "Pijamas a juego, chocolate caliente y el árbol."
+          "name": "Pijamas a juego",
+          "note": "Pijamas de cuadros, chocolate y el árbol iluminado."
         },
         {
-          "name": "Cabaña nevada",
-          "note": "Jerséis de punto y luz de farolillos."
+          "name": "Granja de abetos",
+          "note": "Hileras de abetos y un árbol recién cortado."
         },
         {
-          "name": "Fiesta de gala",
-          "note": "Terciopelo, guirnaldas y glamur art déco."
+          "name": "Cocina de jengibre",
+          "note": "Glaseado, delantales y una casita a medio hacer."
         },
         {
-          "name": "Tarjeta de Año Nuevo",
-          "note": "Etiqueta, lámparas de araña y confeti dorado."
+          "name": "Calcetines junto a la chimenea",
+          "note": "Una repisa con guirnalda y luz de fuego."
+        },
+        {
+          "name": "Nórdico minimalista",
+          "note": "Estrellas de papel, madera clara y punto suave."
+        },
+        {
+          "name": "Negro y dorado",
+          "note": "Terciopelo, adornos dorados y luz de velas."
+        },
+        {
+          "name": "Postal vintage",
+          "note": "Un árbol con espumillón en color pintado a mano."
+        },
+        {
+          "name": "Luces del mercadillo",
+          "note": "Guirnaldas de luces, puestos de madera y nieve."
+        },
+        {
+          "name": "Jerséis divertidos",
+          "note": "Punto llamativo, espumillón y grandes sonrisas."
+        },
+        {
+          "name": "Navidad en la playa",
+          "note": "Pies descalzos, una palmera con luces y cielo abierto."
         }
       ],
       "moreLabel": "También para",
       "allCards": "Los {count} diseños de tarjetas",
-      "allOccasions": "Todas las ocasiones"
+      "allOccasions": "Todas las ocasiones",
+      "stylesLabel": "Cualquier diseño, en {count} estilos artísticos"
     },
     "ClosingCta": {
       "titleBefore": "Envía la tarjeta este año.",

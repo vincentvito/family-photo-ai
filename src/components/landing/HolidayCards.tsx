@@ -9,6 +9,11 @@ import {
   HOLIDAY_DESIGNS as designs,
   HOLIDAY_MORE_LINKS as moreLinks,
 } from "@/data/holiday-landing";
+import { CARD_ART_STYLES } from "@/lib/card-art-styles";
+
+const artStylePreviews = CARD_ART_STYLES.filter((style) =>
+  style.previewImage.startsWith("/samples/card-art-styles/"),
+);
 
 function Arrow() {
   return (
@@ -54,58 +59,84 @@ export default async function HolidayCards() {
           </div>
         </Reveal>
 
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-          <Reveal className="sm:col-span-2 lg:row-span-2">
-            <Link href={CHRISTMAS_CARD_HREF} prefetch={false} className="group block h-full">
-              <article className="paper-card-flat flex h-full flex-col p-3 sm:p-4">
-                <div className="relative aspect-[4/5] min-h-0 overflow-hidden rounded-[2px] bg-[color:var(--color-line)] lg:aspect-auto lg:flex-1">
-                  <Image
-                    src={FEATURED_CARD_IMAGE}
-                    alt={t("featureAlt")}
-                    fill
-                    sizes="(min-width: 1024px) 560px, (min-width: 640px) 90vw, 100vw"
-                    className="object-cover object-top"
-                  />
-                </div>
-                <div className="flex flex-wrap items-end justify-between gap-4 px-1 pb-1 pt-5">
-                  <div>
-                    <p className="serif-italic text-3xl leading-none text-[color:var(--color-cranberry)] sm:text-4xl">
-                      {t("featureGreeting")}
-                    </p>
-                    <h3 className="mt-3 font-[family-name:var(--font-sans)] text-base font-semibold tracking-normal">
-                      {t("featureName")}
-                    </h3>
-                    <p className="mt-1 max-w-sm text-sm leading-relaxed text-[color:var(--color-ink-muted)]">
-                      {t("featureNote")}
-                    </p>
-                  </div>
-                  <span className="btn btn-coral btn-sm">
-                    {t("create")}
-                    <Arrow />
-                  </span>
-                </div>
-              </article>
+        {/* The classic Christmas card, with the art styles every design can be finished in */}
+        <Reveal className="mt-12">
+          <article className="paper-card-flat grid gap-6 p-3 sm:p-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-10">
+            <Link
+              href={CHRISTMAS_CARD_HREF}
+              prefetch={false}
+              className="relative block aspect-[4/5] overflow-hidden rounded-[2px] bg-[color:var(--color-line)] md:aspect-auto md:min-h-[440px]"
+              aria-label={t("create")}
+            >
+              <Image
+                src={FEATURED_CARD_IMAGE}
+                alt={t("featureAlt")}
+                fill
+                sizes="(min-width: 1024px) 520px, (min-width: 768px) 45vw, 100vw"
+                className="object-cover object-top"
+              />
             </Link>
-          </Reveal>
+            <div className="flex flex-col justify-center px-1 pb-3 md:py-6 md:pr-8">
+              <p className="serif-italic text-4xl leading-none text-[color:var(--color-cranberry)] sm:text-5xl">
+                {t("featureGreeting")}
+              </p>
+              <h3 className="mt-4 font-[family-name:var(--font-sans)] text-base font-semibold tracking-normal">
+                {t("featureName")}
+              </h3>
+              <p className="mt-1 max-w-md text-sm leading-relaxed text-[color:var(--color-ink-muted)]">
+                {t("featureNote")}
+              </p>
 
+              <p className="small-caps mt-7 text-[color:var(--color-ink-muted)]">
+                {t("stylesLabel", { count: CARD_ART_STYLES.length })}
+              </p>
+              <ul className="mt-3 flex max-w-md gap-2" aria-hidden>
+                {artStylePreviews.map((style) => (
+                  <li
+                    key={style.id}
+                    className="relative aspect-square flex-1 overflow-hidden rounded-[var(--radius-sm)] bg-[color:var(--color-line)]"
+                  >
+                    <Image
+                      src={style.previewImage}
+                      alt=""
+                      fill
+                      sizes="72px"
+                      className="object-cover"
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-8">
+                <Link href={CHRISTMAS_CARD_HREF} prefetch={false} className="group btn btn-coral">
+                  {t("create")}
+                  <Arrow />
+                </Link>
+              </div>
+            </div>
+          </article>
+        </Reveal>
+
+        {/* Ten Christmas card presets */}
+        <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-5">
           {designs.map((design, index) => (
-            <Reveal key={design.href} delay={0.05 + index * 0.05}>
+            <Reveal key={design.themeId} delay={(index % 5) * 0.04}>
               <Link href={design.href} prefetch={false} className="group block h-full">
-                <article className="paper-card-flat flex h-full flex-col p-2.5">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[2px] bg-[color:var(--color-line)]">
+                <article className="paper-card-flat flex h-full flex-col p-2">
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-[2px] bg-[color:var(--color-line)]">
                     <Image
                       src={design.image}
                       alt=""
                       fill
-                      sizes="(min-width: 1024px) 270px, (min-width: 640px) 45vw, 100vw"
+                      sizes="(min-width: 1024px) 210px, (min-width: 768px) 18vw, 45vw"
                       className="object-cover"
                     />
                   </div>
-                  <div className="px-1 pb-1.5 pt-3.5">
-                    <h3 className="serif text-xl leading-tight tracking-[-0.015em]">
+                  <div className="px-1 pb-1.5 pt-3">
+                    <h3 className="serif text-lg leading-tight tracking-[-0.015em]">
                       {designCopy[index].name}
                     </h3>
-                    <p className="mt-1 text-sm leading-snug text-[color:var(--color-ink-muted)]">
+                    <p className="mt-1 hidden text-[0.82rem] leading-snug text-[color:var(--color-ink-muted)] lg:block">
                       {designCopy[index].note}
                     </p>
                   </div>
