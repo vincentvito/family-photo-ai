@@ -245,12 +245,13 @@ export async function createSinglePrediction(args: {
           output_format: "jpg",
           grounding: false,
         }
-      : args.modelId === "nanobanana"
+      : args.modelId === "nanobanana" || args.modelId === "nano-banana-3"
         ? {
             prompt,
             image_input: args.imageUrls,
             aspect_ratio: args.aspectRatio,
-            resolution: args.providerSettings?.resolution ?? "1K",
+            resolution:
+              args.modelId === "nano-banana-3" ? "1K" : (args.providerSettings?.resolution ?? "1K"),
             output_format: args.providerSettings?.outputFormat ?? "jpg",
           }
         : args.modelId === "nano-banana-pro"

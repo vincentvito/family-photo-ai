@@ -45,6 +45,19 @@ test("admin can select Flare, confirm high quality, and save the default", async
     fireEvent.click(view.getByRole("button", { name: "Change default" }));
     await waitFor(() => assert.equal(requests.length, 2));
     assert.deepEqual(requests[1], { modelId: "flux-3-image" });
+    await waitFor(() =>
+      assert.equal(
+        (view.getByRole("button", { name: /Nano Banana 3/ }) as HTMLButtonElement).disabled,
+        false,
+      ),
+    );
+    fireEvent.click(view.getByRole("button", { name: /Nano Banana 3/ }));
+    const nano3Dialog = await view.findByRole("dialog");
+    assert.match(nano3Dialog.textContent ?? "", /1K resolution/);
+    assert.match(nano3Dialog.textContent ?? "", /\$0\.0336 \/ image/);
+    fireEvent.click(view.getByRole("button", { name: "Change default" }));
+    await waitFor(() => assert.equal(requests.length, 3));
+    assert.deepEqual(requests[2], { modelId: "nano-banana-3" });
   } finally {
     cleanup();
     await new Promise((resolve) => setTimeout(resolve, 250));

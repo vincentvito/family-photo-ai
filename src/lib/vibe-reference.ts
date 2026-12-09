@@ -129,7 +129,7 @@ export function buildReferenceOutputInputs(args: {
       providerSettings:
         args.modelId === "flux-3-image"
           ? { resolution: "1k", outputFormat: "jpg" }
-          : args.modelId === "nanobanana"
+          : args.modelId === "nanobanana" || args.modelId === "nano-banana-3"
             ? { resolution: "1K", outputFormat: "jpg" }
             : args.modelId === "nano-banana-pro"
               ? { resolution: "2K", outputFormat: "jpg", safetyFilterLevel: "block_only_high" }

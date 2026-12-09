@@ -9,6 +9,8 @@ export const MODELS = {
   flux3Image: "black-forest-labs/flux-3-image",
   /** Google Nano Banana 2 - used for both initial generation and refinement. */
   nanoBanana: "google/nano-banana-2",
+  /** Google Nano Banana 3, configured for 1K admin tests. */
+  nanoBanana3: "google/nano-banana-3",
   /** Google Nano Banana Pro - higher-resolution image generation/editing model. */
   nanoBananaPro: "google/nano-banana-pro",
   /** OpenAI GPT Image 2 - default photoreal model. */
@@ -34,6 +36,7 @@ export type ModelSlug = (typeof MODELS)[keyof typeof MODELS];
 export type GenerationModelId =
   | "flux-3-image"
   | "nanobanana"
+  | "nano-banana-3"
   | "nano-banana-pro"
   | "gpt-image-2"
   | "gpt-image-2-high"
@@ -66,6 +69,15 @@ const SUPPORTED_ASPECTS: readonly AspectRatio[] = ["1:1", "3:2", "2:3"];
 const OPENAI_OUTPUT_PRICE_LABEL = "US$30 / 1M output tokens";
 
 export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
+  "nano-banana-3": {
+    id: "nano-banana-3",
+    slug: MODELS.nanoBanana3,
+    label: "Nano Banana 3 · 1K",
+    priceUsd: 0.0336,
+    priceLabel: "$0.0336 / image",
+    tierLabel: "1K resolution",
+    supportedAspectRatios: SUPPORTED_ASPECTS,
+  },
   "flux-3-image": {
     id: "flux-3-image",
     slug: MODELS.flux3Image,

@@ -216,7 +216,8 @@ test("provider receives exact saved prompt and order for launch and retry", asyn
     })[0];
     await createSavedReferencePrediction(input);
     const request = requests.at(-1)!;
-    const isNano = modelId === "nanobanana" || modelId === "nano-banana-pro";
+    const isNano =
+      modelId === "nanobanana" || modelId === "nano-banana-pro" || modelId === "nano-banana-3";
     const isFlux = modelId === "flux-3-image";
     const imageField = isFlux ? "images" : isNano ? "image_input" : "input_images";
     const expectedFields = isFlux
@@ -244,6 +245,11 @@ test("provider receives exact saved prompt and order for launch and retry", asyn
     assert.equal(request.input.prompt, input.prompt, modelId);
     assert.equal(request.input.aspect_ratio, "2:3", modelId);
     assert.equal(request.model, MODEL_CATALOG[modelId].slug, modelId);
+    if (modelId === "nano-banana-3") {
+      assert.equal(request.input.resolution, "1K");
+      assert.equal(input.providerSettings.resolution, "1K");
+      assert.equal(request.input.output_format, "jpg");
+    }
     if (isFlux) {
       assert.equal(input.providerSettings.resolution, "1k");
       assert.equal(request.input.resolution, "1k");
@@ -263,6 +269,18 @@ test("provider receives exact saved prompt and order for launch and retry", asyn
   assert.equal(fluxRequest.input.resolution, "1k");
   assert.equal(fluxRequest.input.aspect_ratio, "3:2");
   assert.deepEqual(fluxRequest.input.images, ["https://images.example.com/selfie.jpg"]);
+  await createSinglePrediction({
+    modelId: "nano-banana-3",
+    basePrompt: "A family portrait",
+    variantIndex: 0,
+    aspectRatio: "3:2",
+    imageUrls: ["https://images.example.com/selfie.jpg"],
+  });
+  const nano3Request = requests.at(-1)!;
+  assert.equal(nano3Request.model, "google/nano-banana-3");
+  assert.equal(nano3Request.input.resolution, "1K");
+  assert.equal(nano3Request.input.aspect_ratio, "3:2");
+  assert.deepEqual(nano3Request.input.image_input, ["https://images.example.com/selfie.jpg"]);
   const requestCount = requests.length;
   await assert.rejects(
     createSinglePrediction({
