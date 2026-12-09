@@ -3,7 +3,9 @@ import BeforeAfter from "@/components/landing/BeforeAfter";
 import Gallery from "@/components/landing/Gallery";
 import PrintKeepsakes from "@/components/landing/PrintKeepsakes";
 import OccasionCards from "@/components/landing/OccasionCards";
-import FathersDay from "@/components/landing/FathersDay";
+import ChristmasHero from "@/components/landing/ChristmasHero";
+import HolidayCards from "@/components/landing/HolidayCards";
+import ClosingCta from "@/components/landing/ClosingCta";
 import HowItWorks from "@/components/landing/HowItWorks";
 import TrustPrivacy from "@/components/landing/TrustPrivacy";
 import GiftCredits from "@/components/landing/GiftCredits";
@@ -12,7 +14,9 @@ import Faq from "@/components/landing/Faq";
 import Footer from "@/components/landing/Footer";
 import Nav from "@/components/landing/Nav";
 import TrendingAnnouncementBar from "@/components/landing/TrendingAnnouncementBar";
+import { getTranslations } from "next-intl/server";
 import { getThemeRanking } from "@/lib/admin-queries";
+import { daysUntilChristmas } from "@/lib/christmas-season";
 import { getHomepageThemeRanking } from "@/lib/homepage-theme-ranking";
 
 async function loadTrendingVibeNames() {
@@ -50,22 +54,53 @@ export default async function HomePage({
     loadFavoriteThemeIds(),
   ]);
 
+  // From 1 November to Christmas Day the homepage leads with Christmas cards;
+  // the rest of the year it opens on the year-round portrait hero.
+  const christmasDays = daysUntilChristmas(new Date());
+  const christmasCopy =
+    christmasDays === null
+      ? null
+      : await Promise.all([getTranslations("Nav"), getTranslations("Landing.ChristmasHero")]);
+
   return (
     <>
       <TrendingAnnouncementBar vibes={trendingVibes} />
-      <Nav topOffsetClass="top-10" />
+      {christmasCopy ? (
+        <Nav
+          topOffsetClass="top-10"
+          tone="dark"
+          links={[
+            { href: "#cards", label: christmasCopy[1]("navCards") },
+            { href: "#gallery", label: christmasCopy[0]("gallery") },
+            { href: "#how", label: christmasCopy[0]("how") },
+            { href: "#pricing", label: christmasCopy[0]("pricing") },
+            { href: "#faq", label: christmasCopy[0]("faq") },
+          ]}
+        />
+      ) : (
+        <Nav topOffsetClass="top-10" />
+      )}
       <main>
-        <Hero />
+        {christmasDays !== null ? (
+          <>
+            <ChristmasHero daysLeft={christmasDays} />
+            <HolidayCards />
+          </>
+        ) : (
+          <>
+            <Hero />
+            <OccasionCards />
+          </>
+        )}
+        <HowItWorks />
         <BeforeAfter />
         <Gallery favoriteThemeIds={favoriteThemeIds} />
-        <PrintKeepsakes />
-        <OccasionCards />
-        <FathersDay />
-        <HowItWorks />
-        <TrustPrivacy />
         <GiftCredits />
+        <PrintKeepsakes />
+        <TrustPrivacy />
         <Pricing unlockGenerationId={unlockGenerationId} />
         <Faq />
+        {christmasDays !== null && <ClosingCta />}
       </main>
       <Footer />
     </>

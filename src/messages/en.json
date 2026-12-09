@@ -401,7 +401,64 @@
       "copyright": "Family Photoshoot. Made with care for families.",
       "paidStudio": "Free first preview. Paid high-resolution downloads."
     },
-    "TrendingBar": { "label": "Trending now", "ariaLabel": "View trending FamilyShoot vibes" }
+    "TrendingBar": { "label": "Trending now", "ariaLabel": "View trending FamilyShoot vibes" },
+    "ChristmasHero": {
+      "navCards": "Christmas cards",
+      "eyebrow": "AI Christmas card generator",
+      "countdown": "{days, plural, one {# day until Christmas} other {# days until Christmas}}",
+      "countdownToday": "Merry Christmas!",
+      "titleBefore": "Your Christmas card is",
+      "titleEmphasis": "already on your phone.",
+      "body": "Upload one clear photo of each person and pet. FamilyShoot brings everyone together in a single card-ready portrait, greeting included. No studio date, no matching sweaters, no getting everyone in the same room.",
+      "primaryCta": "Make my Christmas card",
+      "secondaryCta": "Browse card designs",
+      "note": "Your first preview is free and watermarked. Verify your email before generation; pay only to unlock the high-resolution card.",
+      "photosIn": "5 phone photos in",
+      "cardOut": "1 Christmas card out",
+      "cardGreeting": "Merry Christmas",
+      "cardFamily": "With love, the Hendersons",
+      "cardAlt": "Finished Christmas card: parents, two children and their golden retriever on a snowy porch under a lit wreath"
+    },
+    "HolidayCards": {
+      "chip": "The holiday collection",
+      "titleBefore": "Pick a card.",
+      "titleEmphasis": "Put your people in it.",
+      "body": "Every design starts from the photos you already have. Choose a look, add your greeting, and preview it before you pay.",
+      "featureAlt": "Watercolor Christmas card of a family of four sitting on snowy front steps beneath a wreath",
+      "featureGreeting": "Merry Christmas",
+      "featureName": "The Christmas card",
+      "featureNote": "As a classic photo or as an illustration: watercolor, storybook, oil painting and more.",
+      "create": "Create this card",
+      "designs": [
+        {
+          "name": "Christmas morning",
+          "note": "Matching pajamas, cocoa and the tree."
+        },
+        {
+          "name": "Snowy cabin",
+          "note": "Knit sweaters and lantern light."
+        },
+        {
+          "name": "Black-tie holiday",
+          "note": "Velvet, garlands and Art Deco glamour."
+        },
+        {
+          "name": "New Year's card",
+          "note": "Black tie, chandeliers and gold confetti."
+        }
+      ],
+      "moreLabel": "Also for",
+      "allCards": "All {count} card designs",
+      "allOccasions": "All occasions"
+    },
+    "ClosingCta": {
+      "titleBefore": "Send the card this year.",
+      "titleEmphasis": "Skip the photoshoot.",
+      "body": "A few phone photos and a couple of minutes are enough. See your family's card before you spend anything.",
+      "cta": "Make my Christmas card",
+      "secondaryCta": "See pricing",
+      "note": "Free watermarked preview first."
+    }
   },
   "SignIn": {
     "backHome": "Back home",

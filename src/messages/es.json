@@ -405,7 +405,67 @@
       "copyright": "Family Photoshoot. Creado con cariño para las familias.",
       "paidStudio": "Primera vista previa gratis. Descargas de alta resolución de pago."
     },
-    "TrendingBar": { "label": "Tendencias", "ariaLabel": "Ver estilos de FamilyShoot en tendencia" }
+    "TrendingBar": {
+      "label": "Tendencias",
+      "ariaLabel": "Ver estilos de FamilyShoot en tendencia"
+    },
+    "ChristmasHero": {
+      "navCards": "Tarjetas navideñas",
+      "eyebrow": "Generador de tarjetas navideñas con IA",
+      "countdown": "{days, plural, one {Falta # día para Navidad} other {Faltan # días para Navidad}}",
+      "countdownToday": "¡Feliz Navidad!",
+      "titleBefore": "Tu tarjeta de Navidad",
+      "titleEmphasis": "ya está en tu móvil.",
+      "body": "Sube una foto clara de cada persona y de cada mascota. FamilyShoot los reúne a todos en un solo retrato listo para tarjeta, con el saludo incluido. Sin cita en un estudio, sin jerséis a juego y sin tener que juntar a todos en la misma habitación.",
+      "primaryCta": "Crear mi tarjeta de Navidad",
+      "secondaryCta": "Ver diseños de tarjetas",
+      "note": "Tu primera vista previa es gratis y lleva marca de agua. Verifica tu correo electrónico antes de generarla; solo pagas para desbloquear la tarjeta en alta resolución.",
+      "photosIn": "Entran 5 fotos del móvil",
+      "cardOut": "Sale 1 tarjeta de Navidad",
+      "cardGreeting": "Feliz Navidad",
+      "cardFamily": "Con cariño, los Henderson",
+      "cardAlt": "Tarjeta de Navidad terminada: los padres, dos niños y su golden retriever en un porche nevado bajo una corona iluminada"
+    },
+    "HolidayCards": {
+      "chip": "La colección festiva",
+      "titleBefore": "Elige una tarjeta.",
+      "titleEmphasis": "Pon a los tuyos en ella.",
+      "body": "Cada diseño parte de las fotos que ya tienes. Elige un estilo, añade tu saludo y mira la vista previa antes de pagar.",
+      "featureAlt": "Tarjeta de Navidad en acuarela de una familia de cuatro sentada en unos escalones nevados bajo una corona",
+      "featureGreeting": "Feliz Navidad",
+      "featureName": "La tarjeta de Navidad",
+      "featureNote": "Como foto clásica o como ilustración: acuarela, cuento ilustrado, óleo y más.",
+      "create": "Crear esta tarjeta",
+      "designs": [
+        {
+          "name": "Mañana de Navidad",
+          "note": "Pijamas a juego, chocolate caliente y el árbol."
+        },
+        {
+          "name": "Cabaña nevada",
+          "note": "Jerséis de punto y luz de farolillos."
+        },
+        {
+          "name": "Fiesta de gala",
+          "note": "Terciopelo, guirnaldas y glamur art déco."
+        },
+        {
+          "name": "Tarjeta de Año Nuevo",
+          "note": "Etiqueta, lámparas de araña y confeti dorado."
+        }
+      ],
+      "moreLabel": "También para",
+      "allCards": "Los {count} diseños de tarjetas",
+      "allOccasions": "Todas las ocasiones"
+    },
+    "ClosingCta": {
+      "titleBefore": "Envía la tarjeta este año.",
+      "titleEmphasis": "Olvídate de la sesión de fotos.",
+      "body": "Bastan unas cuantas fotos del móvil y un par de minutos. Mira la tarjeta de tu familia antes de gastar nada.",
+      "cta": "Crear mi tarjeta de Navidad",
+      "secondaryCta": "Ver precios",
+      "note": "Primero, una vista previa gratis con marca de agua."
+    }
   },
   "SignIn": {
     "backHome": "Volver al inicio",

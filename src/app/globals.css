@@ -31,6 +31,16 @@
   --color-plum: #4a3557;
   --color-plum-soft: #b8a4c4;
 
+  /* Holiday edition — evergreen, cranberry and foil for the Christmas-card landing */
+  --color-pine: #15362c;
+  --color-pine-deep: #0e271f;
+  --color-pine-soft: #dfe9e2;
+  --color-cranberry: #a02e2a;
+  --color-cranberry-soft: #fff0ee;
+  --color-foil: #e3c27a;
+  --color-paper: #fffdf8;
+  --color-kraft: #e4d3b1;
+
   /* Legacy aliases (kept during migration so nothing breaks) */
   --color-accent: var(--color-coral);
   --color-accent-dark: var(--color-coral-deep);
@@ -625,6 +635,83 @@
     margin-left: -36px;
   }
 
+  /* Paper card — a printed greeting card on a table: square corners, soft contact shadow */
+  .paper-card {
+    background-color: var(--color-paper);
+    border-radius: 3px;
+    box-shadow:
+      0 1px 1px rgba(31, 26, 36, 0.06),
+      0 10px 24px -8px rgba(31, 26, 36, 0.22),
+      0 30px 60px -24px rgba(31, 26, 36, 0.28);
+  }
+  .paper-card-flat {
+    background-color: var(--color-paper);
+    border-radius: 3px;
+    box-shadow:
+      0 1px 1px rgba(31, 26, 36, 0.05),
+      0 12px 28px -14px rgba(31, 26, 36, 0.2);
+    transition:
+      transform 320ms var(--ease-out-soft),
+      box-shadow 320ms var(--ease-out-soft);
+  }
+  .group:hover .paper-card-flat,
+  .group:focus-visible .paper-card-flat {
+    transform: translateY(-4px) rotate(-0.4deg);
+    box-shadow:
+      0 1px 1px rgba(31, 26, 36, 0.05),
+      0 22px 40px -16px rgba(31, 26, 36, 0.28);
+  }
+
+  /* Light snowfall for the evergreen hero. Two hand-scattered flake tiles drift down by a
+     whole number of tiles each loop, at different speeds, so the motion never visibly resets. */
+  .snowfall {
+    background-image:
+      url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='360'%20height='360'%20fill='white'%3E%3Ccircle%20cx='22'%20cy='40'%20r='1.4'%20fill-opacity='0.7'/%3E%3Ccircle%20cx='140'%20cy='18'%20r='1'%20fill-opacity='0.5'/%3E%3Ccircle%20cx='250'%20cy='70'%20r='1.8'%20fill-opacity='0.6'/%3E%3Ccircle%20cx='320'%20cy='150'%20r='1.1'%20fill-opacity='0.5'/%3E%3Ccircle%20cx='80'%20cy='130'%20r='1.2'%20fill-opacity='0.55'/%3E%3Ccircle%20cx='190'%20cy='190'%20r='1.6'%20fill-opacity='0.7'/%3E%3Ccircle%20cx='40'%20cy='250'%20r='1'%20fill-opacity='0.45'/%3E%3Ccircle%20cx='270'%20cy='270'%20r='1.3'%20fill-opacity='0.6'/%3E%3Ccircle%20cx='130'%20cy='310'%20r='1.9'%20fill-opacity='0.5'/%3E%3Ccircle%20cx='340'%20cy='330'%20r='1'%20fill-opacity='0.5'/%3E%3Ccircle%20cx='210'%20cy='120'%20r='0.9'%20fill-opacity='0.4'/%3E%3Ccircle%20cx='95'%20cy='215'%20r='0.9'%20fill-opacity='0.4'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='520'%20height='520'%20fill='white'%3E%3Ccircle%20cx='60'%20cy='90'%20r='2.6'%20fill-opacity='0.28'/%3E%3Ccircle%20cx='300'%20cy='40'%20r='2.2'%20fill-opacity='0.25'/%3E%3Ccircle%20cx='450'%20cy='210'%20r='3'%20fill-opacity='0.22'/%3E%3Ccircle%20cx='180'%20cy='280'%20r='2.4'%20fill-opacity='0.26'/%3E%3Ccircle%20cx='380'%20cy='420'%20r='2.8'%20fill-opacity='0.24'/%3E%3Ccircle%20cx='90'%20cy='460'%20r='2.2'%20fill-opacity='0.22'/%3E%3Ccircle%20cx='250'%20cy='150'%20r='1.6'%20fill-opacity='0.3'/%3E%3C/svg%3E");
+    background-size:
+      360px 360px,
+      520px 520px;
+    animation: snowfall 44s linear infinite;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.6) 55%, transparent 96%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.6) 55%, transparent 96%);
+  }
+  @keyframes snowfall {
+    to {
+      background-position:
+        0 720px,
+        0 520px;
+    }
+  }
+
+  /* Hero pieces settle onto the table. Transform only, so the first paint is never hidden. */
+  .settle {
+    animation: settle 900ms var(--ease-out-soft) both;
+    animation-delay: var(--settle-delay, 0ms);
+  }
+  @keyframes settle {
+    from {
+      translate: var(--settle-x, 0) var(--settle-y, 18px);
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+
+  /* FAQ accordion */
+  .faq-item > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .faq-item > summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq-item .faq-icon {
+    transition: transform 220ms var(--ease-out-soft);
+  }
+  .faq-item[open] .faq-icon {
+    transform: rotate(45deg);
+  }
+
   /* Spring press — can be added to any clickable element for a soft scale-down */
   .spring-press {
     transition: transform 160ms var(--ease-spring);
@@ -652,8 +739,18 @@
     .marquee-track,
     .developing,
     .developing::before,
-    .warm-shimmer {
+    .warm-shimmer,
+    .snowfall,
+    .settle {
       animation: none;
+    }
+    .paper-card-flat,
+    .faq-item .faq-icon {
+      transition: none;
+    }
+    .group:hover .paper-card-flat,
+    .group:focus-visible .paper-card-flat {
+      transform: none;
     }
     .spring-press:active,
     .btn:active {

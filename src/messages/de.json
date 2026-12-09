@@ -405,7 +405,64 @@
       "copyright": "Family Photoshoot. Mit Sorgfalt für Familien gemacht.",
       "paidStudio": "Erste Vorschau kostenlos. Hochauflösende Downloads kostenpflichtig."
     },
-    "TrendingBar": { "label": "Jetzt im Trend", "ariaLabel": "Aktuelle FamilyShoot-Stile ansehen" }
+    "TrendingBar": { "label": "Jetzt im Trend", "ariaLabel": "Aktuelle FamilyShoot-Stile ansehen" },
+    "ChristmasHero": {
+      "navCards": "Weihnachtskarten",
+      "eyebrow": "KI-Weihnachtskarten-Generator",
+      "countdown": "{days, plural, one {Noch # Tag bis Weihnachten} other {Noch # Tage bis Weihnachten}}",
+      "countdownToday": "Frohe Weihnachten!",
+      "titleBefore": "Deine Weihnachtskarte ist",
+      "titleEmphasis": "schon auf deinem Handy.",
+      "body": "Lade ein klares Foto von jeder Person und jedem Haustier hoch. FamilyShoot bringt alle auf einem kartenfertigen Porträt zusammen, inklusive Grußtext. Ohne Studiotermin, ohne Partnerlook und ohne dass alle im selben Raum sein müssen.",
+      "primaryCta": "Meine Weihnachtskarte erstellen",
+      "secondaryCta": "Kartendesigns ansehen",
+      "note": "Deine erste Vorschau ist kostenlos und trägt ein Wasserzeichen. Bestätige vor der Erstellung deine E-Mail-Adresse; du zahlst nur, um die hochauflösende Karte freizuschalten.",
+      "photosIn": "5 Handyfotos rein",
+      "cardOut": "1 Weihnachtskarte raus",
+      "cardGreeting": "Frohe Weihnachten",
+      "cardFamily": "Von Herzen, Familie Henderson",
+      "cardAlt": "Fertige Weihnachtskarte: Eltern, zwei Kinder und ihr Golden Retriever auf einer verschneiten Veranda unter einem beleuchteten Kranz"
+    },
+    "HolidayCards": {
+      "chip": "Die Festtagskollektion",
+      "titleBefore": "Wähle eine Karte.",
+      "titleEmphasis": "Setz deine Liebsten hinein.",
+      "body": "Jedes Design entsteht aus Fotos, die du schon hast. Wähle einen Look, ergänze deinen Gruß und sieh dir die Vorschau an, bevor du zahlst.",
+      "featureAlt": "Weihnachtskarte im Aquarellstil: vierköpfige Familie auf verschneiten Eingangsstufen unter einem Kranz",
+      "featureGreeting": "Frohe Weihnachten",
+      "featureName": "Die Weihnachtskarte",
+      "featureNote": "Als klassisches Foto oder als Illustration: Aquarell, Bilderbuch, Ölgemälde und mehr.",
+      "create": "Diese Karte erstellen",
+      "designs": [
+        {
+          "name": "Weihnachtsmorgen",
+          "note": "Pyjamas im Partnerlook, Kakao und der Baum."
+        },
+        {
+          "name": "Verschneite Hütte",
+          "note": "Strickpullover und Laternenlicht."
+        },
+        {
+          "name": "Festlich in Abendgarderobe",
+          "note": "Samt, Girlanden und Art-déco-Glamour."
+        },
+        {
+          "name": "Neujahrskarte",
+          "note": "Abendgarderobe, Kronleuchter und goldenes Konfetti."
+        }
+      ],
+      "moreLabel": "Auch für",
+      "allCards": "Alle {count} Kartendesigns",
+      "allOccasions": "Alle Anlässe"
+    },
+    "ClosingCta": {
+      "titleBefore": "Verschick dieses Jahr die Karte.",
+      "titleEmphasis": "Spar dir das Fotoshooting.",
+      "body": "Ein paar Handyfotos und wenige Minuten genügen. Sieh dir die Karte deiner Familie an, bevor du etwas ausgibst.",
+      "cta": "Meine Weihnachtskarte erstellen",
+      "secondaryCta": "Preise ansehen",
+      "note": "Zuerst eine kostenlose Vorschau mit Wasserzeichen."
+    }
   },
   "SignIn": {
     "backHome": "Zur Startseite",
