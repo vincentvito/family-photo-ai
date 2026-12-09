@@ -431,25 +431,50 @@
       "create": "Create this card",
       "designs": [
         {
-          "name": "Christmas morning",
-          "note": "Matching pajamas, cocoa and the tree."
+          "name": "Matching pajamas",
+          "note": "Plaid pajamas, cocoa and the glowing tree."
         },
         {
-          "name": "Snowy cabin",
-          "note": "Knit sweaters and lantern light."
+          "name": "Tree farm",
+          "note": "Rows of evergreens and a fresh-cut tree."
         },
         {
-          "name": "Black-tie holiday",
-          "note": "Velvet, garlands and Art Deco glamour."
+          "name": "Gingerbread kitchen",
+          "note": "Icing, aprons and a house in progress."
         },
         {
-          "name": "New Year's card",
-          "note": "Black tie, chandeliers and gold confetti."
+          "name": "Fireside stockings",
+          "note": "A garlanded mantel and low firelight."
+        },
+        {
+          "name": "Nordic minimal",
+          "note": "Paper stars, pale wood and soft knits."
+        },
+        {
+          "name": "Black & gold",
+          "note": "Velvet, gold ornaments and candle glow."
+        },
+        {
+          "name": "Vintage postcard",
+          "note": "A tinsel tree in hand-tinted color."
+        },
+        {
+          "name": "Market lights",
+          "note": "String lights, wooden stalls and snowfall."
+        },
+        {
+          "name": "Funny sweaters",
+          "note": "Loud knits, tinsel and big grins."
+        },
+        {
+          "name": "Beach Christmas",
+          "note": "Bare feet, a lit palm and open sky."
         }
       ],
       "moreLabel": "Also for",
       "allCards": "All {count} card designs",
-      "allOccasions": "All occasions"
+      "allOccasions": "All occasions",
+      "stylesLabel": "Any design, in {count} art styles"
     },
     "ClosingCta": {
       "titleBefore": "Send the card this year.",

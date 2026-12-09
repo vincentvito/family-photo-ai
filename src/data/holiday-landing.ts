@@ -1,5 +1,6 @@
 import { CARDS } from "@/data/cards";
 import { OCCASION_PAGES } from "@/data/occasion-pages";
+import { VIBES } from "@/data/vibes";
 import { getThemeStudioHref } from "@/lib/theme-links";
 import { THEMES } from "@/lib/themes";
 
@@ -26,16 +27,26 @@ export const HERO_SELFIE_IMAGES = [
 
 export const FEATURED_CARD_IMAGE = "/samples/theme-card-christmas.jpg";
 
-/** Order matches `Landing.HolidayCards.designs` in the message files. */
-export const HOLIDAY_DESIGNS = [
-  { themeId: "christmas-morning", image: "/samples/theme-christmas-morning.jpg" },
-  { themeId: "snowy-hygge", image: "/samples/theme-snowy-hygge.jpg" },
-  {
-    themeId: "neo-deco-holiday-portrait",
-    image: "/samples/theme-neo-deco-holiday-portrait-winter.webp",
-  },
-  { themeId: "card-new-years", image: "/samples/theme-card-new-years.jpg" },
-].map((design) => ({ ...design, href: studioHref(design.themeId) }));
+/** The ten Christmas card presets. Order matches `Landing.HolidayCards.designs`
+ *  in the message files; covers come from the theme catalog. */
+export const HOLIDAY_DESIGN_THEME_IDS = [
+  "card-christmas-matching-pajamas",
+  "card-christmas-tree-farm",
+  "card-christmas-gingerbread-kitchen",
+  "card-christmas-fireside-stockings",
+  "card-christmas-nordic-minimal",
+  "card-christmas-black-gold",
+  "card-christmas-vintage-postcard",
+  "card-christmas-market-lights",
+  "card-christmas-funny-sweaters",
+  "card-christmas-beach",
+] as const;
+
+export const HOLIDAY_DESIGNS = HOLIDAY_DESIGN_THEME_IDS.map((themeId) => {
+  const theme = THEMES.find((entry) => entry.id === themeId);
+  if (!theme) throw new Error(`Holiday landing links to an unknown theme: ${themeId}`);
+  return { themeId, image: theme.coverImage, href: getThemeStudioHref(theme) };
+});
 
 export const CLOSING_CARD_IMAGES = [
   "/samples/theme-card-christmas-photo.jpg",
@@ -50,19 +61,23 @@ export const MORE_CARD_SLUGS = [
   "anniversary-family-cards",
 ] as const;
 
-export const MORE_OCCASION_SLUGS = [
-  "grandparents-day",
-  "family-reunion",
-  "anniversary-gift",
+/** Christmas portrait looks (not cards) that sit next to the card presets. */
+export const MORE_VIBE_SLUGS = [
+  "christmas-morning-family-photos",
+  "snowy-hygge-family-photos",
 ] as const;
 
-export const HOLIDAY_MORE_LINKS = [
-  ...MORE_CARD_SLUGS.map((slug) => CARDS.find((card) => card.slug === slug)),
-  ...MORE_OCCASION_SLUGS.map((slug) => OCCASION_PAGES.find((page) => page.slug === slug)),
-].map((entry, index) => {
-  if (!entry) {
-    const slug = [...MORE_CARD_SLUGS, ...MORE_OCCASION_SLUGS][index];
-    throw new Error(`Holiday landing links to an unknown page: ${slug}`);
-  }
+export const MORE_OCCASION_SLUGS = ["grandparents-day", "family-reunion"] as const;
+
+const morePages = [
+  ...MORE_VIBE_SLUGS.map((slug) => [slug, VIBES.find((vibe) => vibe.slug === slug)] as const),
+  ...MORE_CARD_SLUGS.map((slug) => [slug, CARDS.find((card) => card.slug === slug)] as const),
+  ...MORE_OCCASION_SLUGS.map(
+    (slug) => [slug, OCCASION_PAGES.find((page) => page.slug === slug)] as const,
+  ),
+];
+
+export const HOLIDAY_MORE_LINKS = morePages.map(([slug, entry]) => {
+  if (!entry) throw new Error(`Holiday landing links to an unknown page: ${slug}`);
   return { href: `/${entry.slug}`, label: entry.name };
 });

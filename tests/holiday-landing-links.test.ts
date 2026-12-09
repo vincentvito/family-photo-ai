@@ -13,6 +13,7 @@ import {
   HOLIDAY_MORE_LINKS,
 } from "../src/data/holiday-landing";
 import { OCCASION_PAGES } from "../src/data/occasion-pages";
+import { VIBES } from "../src/data/vibes";
 import { parseStudioIntent } from "../src/lib/studio-intent";
 import { THEMES } from "../src/lib/themes";
 
@@ -31,7 +32,7 @@ test("the Christmas hero button opens the Christmas card in the studio", () => {
 });
 
 test("every holiday design opens a look that exists in the studio", () => {
-  assert.equal(HOLIDAY_DESIGNS.length, 4);
+  assert.equal(HOLIDAY_DESIGNS.length, 10);
 
   for (const design of HOLIDAY_DESIGNS) {
     const intent = parseStudioIntent(studioParams(design.href), THEMES);
@@ -39,6 +40,7 @@ test("every holiday design opens a look that exists in the studio", () => {
     assert.ok(intent, `${design.href} must be a valid studio link`);
     assert.equal(intent.kind, "theme");
     assert.equal(intent.kind === "theme" && intent.themeId, design.themeId);
+    assert.equal(intent.output, "card", `${design.themeId} must open as a card`);
   }
 });
 
@@ -56,6 +58,7 @@ test("holiday designs line up with their copy in every language", () => {
 
 test("the other-occasion links point at published card and occasion pages", () => {
   const published = new Set([
+    ...VIBES.map((vibe) => `/${vibe.slug}`),
     ...CARDS.map((card) => `/${card.slug}`),
     ...OCCASION_PAGES.map((page) => `/${page.slug}`),
   ]);

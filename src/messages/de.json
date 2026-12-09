@@ -435,25 +435,50 @@
       "create": "Diese Karte erstellen",
       "designs": [
         {
-          "name": "Weihnachtsmorgen",
-          "note": "Pyjamas im Partnerlook, Kakao und der Baum."
+          "name": "Pyjamas im Partnerlook",
+          "note": "Karierte Pyjamas, Kakao und der leuchtende Baum."
         },
         {
-          "name": "Verschneite Hütte",
-          "note": "Strickpullover und Laternenlicht."
+          "name": "Weihnachtsbaumhof",
+          "note": "Tannenreihen und ein frisch geschlagener Baum."
         },
         {
-          "name": "Festlich in Abendgarderobe",
-          "note": "Samt, Girlanden und Art-déco-Glamour."
+          "name": "Lebkuchenküche",
+          "note": "Zuckerguss, Schürzen und ein Haus im Bau."
         },
         {
-          "name": "Neujahrskarte",
-          "note": "Abendgarderobe, Kronleuchter und goldenes Konfetti."
+          "name": "Strümpfe am Kamin",
+          "note": "Ein Kaminsims mit Girlande und sanftes Feuerlicht."
+        },
+        {
+          "name": "Nordisch schlicht",
+          "note": "Papiersterne, helles Holz und weicher Strick."
+        },
+        {
+          "name": "Schwarz & Gold",
+          "note": "Samt, goldene Kugeln und Kerzenschein."
+        },
+        {
+          "name": "Vintage-Postkarte",
+          "note": "Ein Lamettabaum in handkolorierten Farben."
+        },
+        {
+          "name": "Weihnachtsmarkt-Lichter",
+          "note": "Lichterketten, Holzbuden und Schneefall."
+        },
+        {
+          "name": "Lustige Weihnachtspullis",
+          "note": "Bunter Strick, Lametta und breites Grinsen."
+        },
+        {
+          "name": "Weihnachten am Strand",
+          "note": "Barfuß, eine Palme mit Lichterkette und weiter Himmel."
         }
       ],
       "moreLabel": "Auch für",
       "allCards": "Alle {count} Kartendesigns",
-      "allOccasions": "Alle Anlässe"
+      "allOccasions": "Alle Anlässe",
+      "stylesLabel": "Jedes Design in {count} Kunststilen"
     },
     "ClosingCta": {
       "titleBefore": "Verschick dieses Jahr die Karte.",

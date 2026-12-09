@@ -2621,6 +2621,276 @@ export const THEMES: Theme[] = [
     },
   },
   {
+    id: "card-christmas-matching-pajamas",
+    name: "Matching Pajamas Christmas Card",
+    blurb:
+      "A cozy Christmas-morning card with matching plaid pajamas, a glowing tree, and room for your greeting.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-matching-pajamas.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 cozy Christmas-morning pajama card family portrait",
+      scene:
+        "a warm living room on Christmas morning with a softly lit evergreen tree, gifts wrapped in plain paper and ribbon, a knit throw on the rug, mugs of cocoa and matching red-and-green plaid pajamas",
+      camera:
+        "full-frame camera with a 35mm lens at seated eye level, vertical card framing with readable faces and the tree softly out of focus behind",
+      composition:
+        "relaxed floor-level grouping on the rug with the tree glow on one side and a calm area of wall or window above reserved for supplied greeting text",
+      lighting:
+        "warm tree-light bokeh mixed with soft morning window light, gentle golden fill on faces and cozy low-contrast shadows",
+      style:
+        "candid lifestyle holiday photography, cranberry red, evergreen, cream and warm wood palette, soft film grain, cheerful keepsake finish",
+      safety:
+        "modest cozy sleepwear only, plain unbranded gift wrap, no readable labels, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-tree-farm",
+    name: "Tree Farm Christmas Card",
+    blurb:
+      "A crisp outdoor card among rows of evergreens, with plaid scarves, a fresh-cut tree, and snowy daylight.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-tree-farm.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 Christmas tree-farm card family portrait",
+      scene:
+        "a snowy Christmas tree farm with long rows of evergreens, a fresh-cut tree resting on a wooden sled, a rustic split-rail fence, plaid scarves, wool coats and knit hats",
+      camera:
+        "medium-format camera with a 55mm lens, eye-level vertical framing, evergreen rows receding softly behind the group",
+      composition:
+        "group anchored in the lower two-thirds between converging tree rows, pale winter sky above held clear for supplied greeting text",
+      lighting:
+        "bright overcast snow light with gentle low-sun warmth, soft bounce fill from the snow, clean highlights and natural rosy skin tones",
+      style:
+        "fresh outdoor holiday photography, evergreen, snow white, tartan red and camel palette, crisp winter air, fine grain, classic card finish",
+      safety:
+        "no cutting tools in view, no vehicle branding, no farm signage, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-gingerbread-kitchen",
+    name: "Gingerbread Kitchen Christmas Card",
+    blurb:
+      "A flour-dusted baking card with a gingerbread house, iced cookies, aprons, and warm kitchen light.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-gingerbread-kitchen.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 holiday-baking kitchen card family portrait",
+      scene:
+        "a warm home kitchen during holiday baking with a gingerbread house in progress, trays of iced cookies, a dusting of flour on a wooden counter, linen aprons, cinnamon sticks and evergreen sprigs",
+      camera:
+        "full-frame camera with a 40mm lens slightly above counter height, vertical card framing with faces clear above the baking details",
+      composition:
+        "group gathered behind the counter with the gingerbread house as a foreground anchor, calm cabinet or wall space above reserved for supplied greeting text",
+      lighting:
+        "soft window light with warm pendant-lamp glow, creamy highlights on icing, gentle shadows and inviting golden tones",
+      style:
+        "editorial home-baking photography, gingerbread brown, icing white, cranberry and sage palette, tactile flour and linen texture, cozy keepsake finish",
+      safety:
+        "no knives or sharp tools in view, no open flame, no food brand packaging, no readable labels, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-fireside-stockings",
+    name: "Fireside Stockings Christmas Card",
+    blurb:
+      "A classic hearth card with a garlanded mantel, plain knit stockings, and soft firelight.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-fireside-stockings.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 classic fireside Christmas card family portrait",
+      scene:
+        "a classic living-room hearth with a painted mantel, thick evergreen garland, plain knit stockings without names, brass candlesticks, an armchair and a wool rug",
+      camera:
+        "medium-format portrait camera with a 65mm lens, eye-level vertical framing, mantel details softly behind the group",
+      composition:
+        "seated-and-standing grouping beside the hearth with the mantel line above the heads, quiet wall space over the mantel reserved for supplied greeting text",
+      lighting:
+        "warm firelight as a low glowing accent, soft lamp key on faces, amber highlights on the garland and gentle deep shadows",
+      style:
+        "timeless holiday portrait photography, deep green, ivory, burgundy and brass palette, rich wool and velvet texture, refined heirloom finish",
+      safety:
+        "fire kept safely behind a screen, plain stockings with no names or monograms, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-nordic-minimal",
+    name: "Nordic Minimal Christmas Card",
+    blurb:
+      "A calm Scandinavian card with pale wood, paper stars, bare branches, and soft neutral knits.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-nordic-minimal.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 minimal Scandinavian Christmas card family portrait",
+      scene:
+        "a bright Scandinavian-style room with white walls, a pale wood floor, a small undecorated fir in a woven basket, hanging paper stars, bare winter branches in a ceramic vase, sheepskin and oatmeal knitwear",
+      camera:
+        "digital medium-format camera with a 50mm lens, straight-on vertical framing with generous clean space around the group",
+      composition:
+        "simple centered grouping low in the frame with broad uncluttered white wall above reserved for supplied greeting text, a few paper stars as quiet accents",
+      lighting:
+        "soft diffused north-window daylight, airy even fill, gentle shadows and luminous neutral skin tones",
+      style:
+        "minimal Nordic lifestyle photography, white, oatmeal, pale birch, soft grey and muted evergreen palette, matte finish, calm modern card look",
+      safety:
+        "no furniture brand cues, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-black-gold",
+    name: "Black & Gold Christmas Card",
+    blurb:
+      "A dressed-up evening card with black velvet, gold ornaments, candle glow, and formal polish.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-black-gold.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 formal black-and-gold Christmas card family portrait",
+      scene:
+        "an elegant evening studio set with a deep charcoal backdrop, clusters of gold and champagne ornaments, tall taper candles in brass holders, black velvet drapery and formal evening wear",
+      camera:
+        "digital medium-format portrait camera with an 85mm lens, vertical formal framing with crisp faces and softly glowing ornaments",
+      composition:
+        "poised formal grouping in the lower two-thirds with dark open backdrop above reserved for supplied greeting text, gold accents framing the edges",
+      lighting:
+        "sculpted warm key light with soft fill, golden specular glints on ornaments, candle-glow accents and controlled deep shadows",
+      style:
+        "formal holiday editorial photography, black, gold, champagne and ivory palette, velvet and satin texture, luxurious polished print finish",
+      safety:
+        "no nightlife setting, no drinks, no luxury brand cues, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-vintage-postcard",
+    name: "Vintage Christmas Postcard",
+    blurb:
+      "A nostalgic mid-century card with a tinsel tree, hand-tinted color, and soft paper texture.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-vintage-postcard.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 vintage mid-century Christmas postcard family portrait",
+      scene:
+        "a nostalgic mid-century living room with a tinsel-trimmed tree, glass baubles, a patterned armchair, parcels tied with string, wood paneling and period knitwear",
+      camera:
+        "vintage rangefinder look with a 45mm lens, eye-level vertical framing and gentle period softness",
+      composition:
+        "friendly posed grouping beside the tree with a cream paper-border area or plain wall reserved for supplied greeting text",
+      lighting:
+        "warm tungsten room light with a soft flash-bulb fill, glowing tree lights and mellow faded shadows",
+      style:
+        "hand-tinted vintage postcard photography, faded red, teal, mustard and cream palette, subtle halftone and paper grain, charming retro print finish",
+      safety:
+        "original period styling only, no vintage brand packaging, no celebrity likeness, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-market-lights",
+    name: "Christmas Market Lights Card",
+    blurb:
+      "A twinkling evening card at a winter market, with string lights, wooden stalls, and warm mugs.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-market-lights.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 evening Christmas-market card family portrait",
+      scene:
+        "an outdoor winter market at dusk with wooden stalls, evergreen swags, strings of warm bulbs overhead, light snowfall, wool coats, scarves and steaming mugs of hot chocolate",
+      camera:
+        "full-frame camera with a 50mm f/1.4 lens, eye-level vertical framing with deep glowing bokeh behind the group",
+      composition:
+        "close standing grouping in the lower two-thirds with blurred string lights and blue-hour sky above reserved for supplied greeting text",
+      lighting:
+        "blue-hour ambient light with warm bulb glow on faces, soft golden bokeh, gentle rim light on hair and falling snow",
+      style:
+        "cinematic evening holiday photography, midnight blue, amber, evergreen and cranberry palette, shallow depth of field, festive glowing finish",
+      safety:
+        "hot chocolate only, no alcohol props, no stall signage, no brand logos, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-funny-sweaters",
+    name: "Funny Sweaters Christmas Card",
+    blurb:
+      "A playful studio card with loud festive sweaters, tinsel, and big laughs on a bright backdrop.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-funny-sweaters.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 playful festive-sweater studio card family portrait",
+      scene:
+        "a bright seamless studio backdrop in holiday red with tinsel garlands, oversized paper snowflakes, and loud festive knit sweaters with pom-poms, reindeer shapes and zigzag patterns",
+      camera:
+        "digital medium-format camera with a 50mm lens, straight-on vertical framing with playful energy and sharp faces",
+      composition:
+        "bold centered grouping with exaggerated cheerful poses, clean bright backdrop above reserved for supplied greeting text",
+      lighting:
+        "bright even studio light with a crisp key, soft fill and a clean cheerful shadow on the backdrop",
+      style:
+        "playful pop holiday studio photography, saturated red, green, white and gold palette, chunky knit texture, glossy fun card finish",
+      safety:
+        "original sweater patterns only, no licensed characters, no slogans, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
+    id: "card-christmas-beach",
+    name: "Beach Christmas Card",
+    blurb:
+      "A sunny warm-weather card with bare feet in the sand, a light-wrapped palm, and breezy festive whites.",
+    category: "card",
+    provider: "nanobanana",
+    coverImage: "/samples/theme-card-christmas-beach.jpg",
+    aspectRatio: "2:3",
+    supportsPets: true,
+    acceptsCardText: true,
+    spec: {
+      assetType: "A 2:3 sunny beach Christmas card family portrait",
+      scene:
+        "a sunny tropical beach with pale sand and turquoise water, a small palm wrapped in warm fairy lights, a driftwood tree hung with shell ornaments, red-and-white accents on breezy linen clothing and bare feet",
+      camera:
+        "full-frame camera with a 35mm lens, eye-level vertical framing with the shoreline low behind the group",
+      composition:
+        "relaxed standing or seated grouping on the sand in the lower two-thirds, open bright sky above reserved for supplied greeting text",
+      lighting:
+        "warm late-afternoon sun with soft golden backlight, bright sand bounce fill and gentle sea-haze glow",
+      style:
+        "sunny coastal holiday photography, turquoise, sand, white, coral red and palm green palette, airy breezy texture, joyful vacation-card finish",
+      safety:
+        "modest family beachwear, no resort branding, no logos, no readable text except supplied greeting text, no watermark",
+    },
+  },
+  {
     id: "card-easter",
     name: "Holiday Card — Easter",
     blurb: "Springtime card portrait — pastels, tulips, morning light.",
@@ -3144,6 +3414,16 @@ export function themesByCategory() {
   const cardOrder = new Map(
     [
       "card-christmas",
+      "card-christmas-matching-pajamas",
+      "card-christmas-tree-farm",
+      "card-christmas-gingerbread-kitchen",
+      "card-christmas-fireside-stockings",
+      "card-christmas-nordic-minimal",
+      "card-christmas-black-gold",
+      "card-christmas-vintage-postcard",
+      "card-christmas-market-lights",
+      "card-christmas-funny-sweaters",
+      "card-christmas-beach",
       "card-easter",
       "card-hanukkah",
       "card-diwali",
