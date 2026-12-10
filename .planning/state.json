@@ -1,0 +1,33 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Reference Input & Crop Hygiene",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Identity-First Prompt Architecture",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Multi-Person Framing, Model Quality & Pipeline Parity",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Theme Catalog & `vibe-reference` Hygiene",
+      "status": "complete"
+    }
+  ],
+  "next": {
+    "command": "/gsd-new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
+  },
+  "updated_at": "2026-12-10T11:36:22.050Z"
+}
