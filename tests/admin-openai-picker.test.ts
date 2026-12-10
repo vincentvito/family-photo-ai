@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import DefaultModelPicker from "../src/app/admin/DefaultModelPicker";
 
-test("admin switches direct models at medium quality and restores selection on save failure", async (t) => {
+test("admin switches direct models at high quality and restores selection on save failure", async (t) => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost" });
   for (const [name, value] of Object.entries({
     window: dom.window,
@@ -37,7 +37,7 @@ test("admin switches direct models at medium quality and restores selection on s
     ]) {
       fireEvent.click(view.getByRole("button", { name: label }));
       const dialog = await view.findByRole("dialog");
-      assert.match(dialog.textContent ?? "", /OpenAI direct.*Medium quality/);
+      assert.match(dialog.textContent ?? "", /OpenAI direct.*High quality/);
       fireEvent.click(view.getByRole("button", { name: "Change default" }));
       await waitFor(() => assert.ok(view.getByText("Saved.")));
       assert.equal(view.getByRole("button", { name: label }).getAttribute("aria-pressed"), "true");

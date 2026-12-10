@@ -56,12 +56,16 @@ test("variant prompts do not duplicate aspect ratio and adapt expression by scen
     ],
   });
 
+  assert.equal(prompt.indexOf("Identity lock:"), 0);
+  assert.ok(prompt.indexOf("Identity lock:") < prompt.indexOf("Variant composition mode:"));
   assert.equal(prompt.match(/Aspect ratio:/g)?.length, 1);
-  assert.match(prompt, /Expression override:/i);
-  assert.match(prompt, /Do not preserve the exact expression, smile shape, eyebrow tension/i);
-  assert.match(prompt, /Scene-driven expressions: expressionFlexibility=high/i);
-  assert.match(prompt, /expressionIntensity=low/i);
-  assert.match(prompt, /rather than copying the expressions from the source photos/i);
+  assert.doesNotMatch(prompt, /Expression override:/i);
+  assert.doesNotMatch(prompt, /Do not preserve the exact expression/i);
+  assert.doesNotMatch(prompt, /expressionFlexibility=/i);
+  assert.doesNotMatch(prompt, /expressionIntensity=/i);
+  assert.doesNotMatch(prompt, /rather than copying the expressions from the source photos/i);
+  assert.match(prompt, /Natural expressions:/i);
+  assert.match(prompt, /preserving each person's exact eye shape/i);
   assert.match(prompt, /Calm confident expressions/i);
   assert.match(prompt, /Scene pressure: dense scene/i);
   assert.match(prompt, /Focus priority: faces and front-facing eyes first/i);
@@ -178,5 +182,42 @@ test("explicit outer-space scenes retain adventurous expressions and scene handl
       assert.match(prompt, /Subtle awe and adventurous curiosity/, themeId);
       assert.match(prompt, /Scene pressure: complex scene/, themeId);
     }
+  }
+});
+
+test("3+ subjects passed to buildGenerationPredictionPrompts preserve face readability and drop distant crops", () => {
+  const subjects = [
+    {
+      personId: "a1",
+      name: "Alex",
+      role: "adult" as const,
+      notes: null,
+      referencePaths: ["a.jpg"],
+    },
+    { personId: "a2", name: "Sam", role: "adult" as const, notes: null, referencePaths: ["b.jpg"] },
+    { personId: "c1", name: "Mia", role: "child" as const, notes: null, referencePaths: ["c.jpg"] },
+  ];
+  const theme = getTheme("golden-hour-beach");
+  const prompts = buildGenerationPredictionPrompts({
+    basePrompt: buildGenerationPrompt(theme, subjects),
+    aspectRatio: "3:2",
+    variants: 4,
+    subjects,
+    variationPrompts: [
+      "wide environmental establishing frame with the family in the lower third",
+      "slot 4 composition with wide environmental landscape",
+      "medium anchored portrait by the wooden fence",
+      "close portrait with warm smiles",
+    ],
+  });
+
+  for (const [index, prompt] of prompts.entries()) {
+    assert.doesNotMatch(prompt, /35-50%|40-55%|35-55%/i, `slot ${index + 1}`);
+    assert.doesNotMatch(prompt, /moderate-wide/i, `slot ${index + 1}`);
+    assert.match(
+      prompt,
+      /unobstructed and turned front or three-quarter toward the camera/i,
+      `slot ${index + 1}`,
+    );
   }
 });

@@ -40,7 +40,7 @@ test("admin can select Flare, confirm high quality, and save the default", async
     assert.match(view.getByRole("button", { name: /GPT Image 2.5 Flare/ }).className, /shadow-/);
     fireEvent.click(view.getByRole("button", { name: /FLUX 3 Image/ }));
     const fluxDialog = await view.findByRole("dialog");
-    assert.match(fluxDialog.textContent ?? "", /1K resolution/);
+    assert.match(fluxDialog.textContent ?? "", /2K resolution/);
     assert.equal(requests.length, 1);
     fireEvent.click(view.getByRole("button", { name: "Change default" }));
     await waitFor(() => assert.equal(requests.length, 2));
@@ -53,7 +53,7 @@ test("admin can select Flare, confirm high quality, and save the default", async
     );
     fireEvent.click(view.getByRole("button", { name: /Nano Banana 3/ }));
     const nano3Dialog = await view.findByRole("dialog");
-    assert.match(nano3Dialog.textContent ?? "", /1K resolution/);
+    assert.match(nano3Dialog.textContent ?? "", /2K resolution/);
     assert.match(nano3Dialog.textContent ?? "", /\$0\.0336 \/ image/);
     fireEvent.click(view.getByRole("button", { name: "Change default" }));
     await waitFor(() => assert.equal(requests.length, 3));

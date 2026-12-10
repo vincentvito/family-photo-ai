@@ -1,1 +1,2 @@
 export const ROSTER_NAME_MAX_LENGTH = 60;
+export const ROSTER_NOTES_MAX_LENGTH = 120;

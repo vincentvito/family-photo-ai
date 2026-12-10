@@ -53,6 +53,7 @@ import {
 } from "@/lib/generation-method";
 import {
   buildReferenceOutputInputs,
+  getReferenceDemoKey,
   validateReferenceInputs,
   ReferenceInputUnavailableError,
   type ReferenceOutputInput,
@@ -174,10 +175,16 @@ const StartGenerationInput = z
 export async function startGeneration(
   input: z.infer<typeof StartGenerationInput>,
   actor: { userId: string },
-  options?: { previewOnly?: boolean },
+  options?: {
+    previewOnly?: boolean;
+    resolveAdmin?: () => Promise<boolean>;
+    copyImage?: typeof copyStoredImage;
+    enqueueOpenAIJobs?: typeof enqueueOpenAIJobs;
+    scheduleOpenAIJobs?: typeof scheduleOpenAIJobs;
+  },
 ) {
   const parsed = StartGenerationInput.parse(input);
-  const admin = await isAdmin();
+  const admin = await (options?.resolveAdmin ?? isAdmin)();
   if (options?.previewOnly && !admin) throw new Error("Admin only");
   if (parsed.adminPromptOverrides && !admin) throw new Error("Admin only");
   if (
@@ -257,6 +264,22 @@ export async function startGeneration(
   if (effectiveRoster.length > MAX_SHOT_SUBJECTS) {
     throw new Error(`Choose up to ${MAX_SHOT_SUBJECTS} people or pets for one shot.`);
   }
+  const orderedRoster = parsed.subjectIds
+    ? [...effectiveRoster].sort(
+        (left, right) =>
+          parsed.subjectIds!.indexOf(left.personId) - parsed.subjectIds!.indexOf(right.personId),
+      )
+    : effectiveRoster;
+
+  if (
+    !parsed.customVibe &&
+    !parsed.aspectOverride &&
+    outputType === "photoshoot" &&
+    orderedRoster.length >= 4 &&
+    theme.aspectRatio === "2:3"
+  ) {
+    theme = applyThemeAspectOverride(theme, "3:2");
+  }
 
   const cardArtStyleIds =
     outputType === "card"
@@ -278,6 +301,14 @@ export async function startGeneration(
     !parsed.customVibe && outputType === "photoshoot" && vibePlan.length > 0
       ? vibePlan.map((slot) => applyThemeAspectOverride(getTheme(slot.themeId), theme.aspectRatio))
       : [theme];
+  if (orderedRoster.some((subject) => subject.role === "pet")) {
+    const unsupported = plannedThemes.find((plannedTheme) => plannedTheme.supportsPets === false);
+    if (unsupported) {
+      throw new Error(
+        `${unsupported.name} doesn't support pets. Deselect pets or pick another vibe.`,
+      );
+    }
+  }
   const modelId = await resolveModelId(parsed.modelId, admin);
   const eligiblePortrait = !parsed.customVibe && outputType === "photoshoot";
   const generationMethod: GenerationMethod = resolveGenerationMethod({
@@ -286,27 +317,18 @@ export async function startGeneration(
     requested: parsed.generationMethod,
     appDefault: eligiblePortrait ? await getDefaultGenerationMethod() : "current-prompt",
   });
-  const referenceRoster =
-    generationMethod === "vibe-reference" && parsed.subjectIds
-      ? [...effectiveRoster].sort(
-          (left, right) =>
-            parsed.subjectIds!.indexOf(left.personId) - parsed.subjectIds!.indexOf(right.personId),
-        )
-      : effectiveRoster;
   let referenceInputs =
     generationMethod === "vibe-reference"
       ? buildReferenceOutputInputs({
           themeIds: plannedThemes.map((plannedTheme) => plannedTheme.id),
-          subjects: referenceRoster,
+          subjects: orderedRoster,
           aspectRatio: theme.aspectRatio,
           wardrobeNote: parsed.wardrobeNote,
           modelId,
         })
       : null;
   if (referenceInputs) {
-    // Nano Banana publishes 14. The GPT Image schemas do not publish a
-    // maxItems value, so use a smaller app limit until it is verified.
-    const maxImages = modelId === "nanobanana" || modelId === "nano-banana-pro" ? 14 : 10;
+    const maxImages = maxReferenceImagesForModel(modelId);
     if (referenceInputs.some((input) => input.imageKeys.length > maxImages)) {
       throw new Error(
         `Vibe image reference supports up to ${maxImages - 1} selected subjects with this model (plus one demo).`,
@@ -316,15 +338,18 @@ export async function startGeneration(
   }
   let prompt =
     referenceInputs?.[0].prompt ??
-    buildGenerationPrompt(theme, effectiveRoster, parsed.wardrobeNote, parsed.cardText ?? null);
+    buildGenerationPrompt(theme, orderedRoster, parsed.wardrobeNote, parsed.cardText ?? null, {
+      locationReferencePath: parsed.locationReferencePath ?? null,
+    });
   let slotPrompts =
     referenceInputs?.map((input) => input.prompt) ??
     plannedThemes.map((plannedTheme) =>
       buildGenerationPrompt(
         plannedTheme,
-        effectiveRoster,
+        orderedRoster,
         parsed.wardrobeNote,
         parsed.cardText ?? null,
+        { locationReferencePath: parsed.locationReferencePath ?? null },
       ),
     );
   const variationPrompts = referenceInputs
@@ -352,6 +377,7 @@ export async function startGeneration(
       aspectRatio: theme.aspectRatio,
       variants: VARIANT_COUNT,
       variationPrompts,
+      subjects: orderedRoster,
     });
   if (options?.previewOnly) {
     return { generationId: "preview-only", prompts: finalPrompts, generationMethod };
@@ -378,6 +404,7 @@ export async function startGeneration(
         aspectRatio: theme.aspectRatio,
         variants: VARIANT_COUNT,
         variationPrompts,
+        subjects: orderedRoster,
       });
     console.log(
       [
@@ -386,7 +413,7 @@ export async function startGeneration(
         `themeId=${theme.id}`,
         `modelId=${modelId}`,
         `aspectRatio=${theme.aspectRatio}`,
-        `subjects=${effectiveRoster.length}`,
+        `subjects=${orderedRoster.length}`,
         ...prompts.flatMap((finalPrompt, index) => [
           "",
           `--- VARIANT ${index + 1} ---`,
@@ -409,7 +436,7 @@ export async function startGeneration(
       plannedThemes,
       cardArtStyleIds,
       prompt,
-      roster: referenceRoster,
+      roster: orderedRoster,
       input: parsed,
       actor,
       modelId,
@@ -426,13 +453,13 @@ export async function startGeneration(
         input: OpenAIImageInput.parse({
           version: 1,
           model: directModel,
-          quality: "medium",
+          quality: MODEL_CATALOG[modelId].gptImageQuality ?? "high",
           size: OPENAI_IMAGE_SIZES[theme.aspectRatio],
           outputFormat: "png",
           moderation: "low",
           prompt: finalPrompt,
           imageKeys: referenceInputs?.[index].imageKeys ?? [
-            ...effectiveRoster.flatMap((subject) => subject.referencePaths),
+            ...orderedRoster.flatMap((subject) => subject.referencePaths),
             ...(parsed.locationReferencePath ? [parsed.locationReferencePath] : []),
           ],
         }),
@@ -450,7 +477,7 @@ export async function startGeneration(
       providerId: directInputs ? "openai" : modelId,
       userId: actor.userId,
       status: "pending",
-      subjectSnapshot: JSON.stringify(referenceRoster),
+      subjectSnapshot: JSON.stringify(orderedRoster),
       wardrobeNote: parsed.wardrobeNote ?? null,
       cardText: parsed.cardText ?? null,
       aspectRatio: theme.aspectRatio,
@@ -465,12 +492,12 @@ export async function startGeneration(
 
   if (directInputs) {
     try {
-      await enqueueOpenAIJobs(generation.id, directInputs);
+      await (options?.enqueueOpenAIJobs ?? enqueueOpenAIJobs)(generation.id, directInputs);
     } catch (error) {
       await markGenerationErrorAndRefundCredit(generation.id, error);
       throw new GenerationProviderError();
     }
-    scheduleOpenAIJobs(generation.id);
+    (options?.scheduleOpenAIJobs ?? scheduleOpenAIJobs)(generation.id);
     return { generationId: generation.id };
   }
 
@@ -485,27 +512,48 @@ export async function startGeneration(
   await (
     referenceInputs
       ? (async () => {
-          const preserved = await preserveReferenceSelfies(generation.id, referenceInputs);
+          const preserved = await preserveReferenceSelfies(
+            generation.id,
+            referenceInputs,
+            options?.copyImage,
+          );
           await db
             .update(schema.generations)
             .set({ referenceInputs: JSON.stringify(preserved) })
             .where(eq(schema.generations.id, generation.id));
           return createReferencePredictions(preserved, persistSlot);
         })()
-      : createGenerationPredictions(
-          {
-            prompt,
-            slotPrompts,
-            aspectRatio: theme.aspectRatio,
-            subjects: effectiveRoster,
-            locationReferencePath: parsed.locationReferencePath ?? null,
-            variants: VARIANT_COUNT,
-            variationPrompts,
-            modelId,
-            exactPrompts: Boolean(parsed.adminPromptOverrides),
-          },
-          persistSlot,
-        )
+      : (async () => {
+          const preserved = await preserveSubjectReferences(
+            generation.id,
+            orderedRoster,
+            parsed.locationReferencePath ?? null,
+            options?.copyImage,
+          );
+          await db
+            .update(schema.generations)
+            .set({
+              subjectSnapshot: JSON.stringify(preserved.subjects),
+              ...(preserved.locationReferencePath !== null
+                ? { locationReferencePath: preserved.locationReferencePath }
+                : {}),
+            })
+            .where(eq(schema.generations.id, generation.id));
+          return createGenerationPredictions(
+            {
+              prompt,
+              slotPrompts,
+              aspectRatio: theme.aspectRatio,
+              subjects: preserved.subjects,
+              locationReferencePath: preserved.locationReferencePath,
+              variants: VARIANT_COUNT,
+              variationPrompts,
+              modelId,
+              exactPrompts: Boolean(parsed.adminPromptOverrides),
+            },
+            persistSlot,
+          );
+        })()
   ).catch(async (error) => {
     await markGenerationErrorAndRefundCredit(generation.id, error);
     throw new GenerationProviderError();
@@ -514,9 +562,14 @@ export async function startGeneration(
   return { generationId: generation.id };
 }
 
-export async function previewGenerationPrompts(input: unknown, actor: { userId: string }) {
+export async function previewGenerationPrompts(
+  input: unknown,
+  actor: { userId: string },
+  options?: { resolveAdmin?: () => Promise<boolean> },
+) {
   const result = await startGeneration(input as z.infer<typeof StartGenerationInput>, actor, {
     previewOnly: true,
+    resolveAdmin: options?.resolveAdmin,
   });
   if (!("prompts" in result)) throw new Error("Could not preview prompts.");
   return { prompts: result.prompts, generationMethod: result.generationMethod };
@@ -535,21 +588,85 @@ async function persistGenerationPredictionSlot(generationId: string, slot: Predi
   if (!saved) throw new Error("Generation stopped before the provider job could be saved.");
 }
 
-async function preserveReferenceSelfies(
+export async function preserveReferenceSelfies(
   generationId: string,
   inputs: readonly ReferenceOutputInput[],
+  copyImage: typeof copyStoredImage = copyStoredImage,
 ): Promise<ReferenceOutputInput[]> {
   const first = inputs[0];
-  const selfieKeys = first.imageKeys.slice(1);
-  const copied = await Promise.all(
+  if (!first) return [];
+  const firstDemoKey = getReferenceDemoKey(first);
+  const selfieKeys = [...new Set(first.imageKeys.filter((key) => key !== firstDemoKey))];
+  const copiedByKey = new Map<string, string>();
+  await Promise.all(
     selfieKeys.map(async (key, index) => {
       const extension = path.extname(key) || ".jpg";
       const destination = `generations/${generationId}/references/subject-${index + 1}${extension}`;
-      await copyStoredImage(key, destination);
-      return destination;
+      await copyImage(key, destination);
+      copiedByKey.set(key, destination);
     }),
   );
-  return inputs.map((input) => ({ ...input, imageKeys: [input.imageKeys[0], ...copied] }));
+  return inputs.map((input) => {
+    const demoKey = getReferenceDemoKey(input);
+    return {
+      ...input,
+      imageKeys: input.imageKeys.map((key) =>
+        key === demoKey ? key : (copiedByKey.get(key) ?? key),
+      ),
+    };
+  });
+}
+
+export async function preserveSubjectReferences(
+  generationId: string,
+  subjects: readonly Subject[],
+  locationReferencePath: string | null = null,
+  copyImage: typeof copyStoredImage = copyStoredImage,
+): Promise<{ subjects: Subject[]; locationReferencePath: string | null }> {
+  const copiedByKey = new Map<string, Promise<string>>();
+  const copyOnce = (key: string, destination: string): Promise<string> => {
+    const existing = copiedByKey.get(key);
+    if (existing) return existing;
+    const pending = copyImage(key, destination).then(() => destination);
+    copiedByKey.set(key, pending);
+    return pending;
+  };
+
+  const preservedSubjects = await Promise.all(
+    subjects.map(async (subject, subjectIndex) => {
+      const referencePaths = await Promise.all(
+        subject.referencePaths.map((key, refIndex) => {
+          const extension = path.extname(key) || ".jpg";
+          const destination = `generations/${generationId}/references/subject-${subjectIndex + 1}-${refIndex + 1}${extension}`;
+          return copyOnce(key, destination);
+        }),
+      );
+      return { ...subject, referencePaths };
+    }),
+  );
+
+  const preservedLocationPath = locationReferencePath
+    ? await copyOnce(
+        locationReferencePath,
+        `generations/${generationId}/references/location${path.extname(locationReferencePath) || ".jpg"}`,
+      )
+    : null;
+
+  return {
+    subjects: preservedSubjects,
+    locationReferencePath: preservedLocationPath,
+  };
+}
+
+/**
+ * Maximum number of reference images (demo + subject selfies) allowed per
+ * vibe-reference request. Nano Banana models publish 14; other models use a
+ * conservative 10-image app limit.
+ */
+export function maxReferenceImagesForModel(modelId: GenerationModelId): number {
+  return modelId === "nanobanana" || modelId === "nano-banana-3" || modelId === "nano-banana-pro"
+    ? 14
+    : 10;
 }
 
 /**
@@ -892,6 +1009,7 @@ async function retrySlot(
     variationPrompt: slot.variationPrompt,
     variationPrompts: getRetryVariationPrompts(retryContext.themeId),
     imageUrls,
+    subjects,
     exactPrompt: slot.exactPrompt,
   });
 }
@@ -1286,6 +1404,7 @@ async function loadRosterAsSubjects(userId: string, subjectIds?: string[]): Prom
       personId: person.id,
       name: person.name,
       role: person.role,
+      notes: person.notes ?? null,
       referencePaths: photo ? [path.posix.join("uploads", person.id, photo.fileName)] : [],
     };
   });

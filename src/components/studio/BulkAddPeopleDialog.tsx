@@ -3,10 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { uploadRosterPhoto } from "@/lib/upload-client";
-import { ROSTER_NAME_MAX_LENGTH } from "@/lib/roster-constants";
+import { ROSTER_NAME_MAX_LENGTH, ROSTER_NOTES_MAX_LENGTH } from "@/lib/roster-constants";
+import { ROSTER_NOTES_TOO_LONG_MESSAGE } from "@/lib/roster-validation";
+import {
+  OUTPUT_HEIGHT,
+  OUTPUT_WIDTH,
+  assessReferenceResolution,
+  type ResolutionStatus,
+} from "@/lib/reference-crop";
+import FaceCropDialog from "./FaceCropDialog";
+import ReferencePhotoGuide from "./ReferencePhotoGuide";
 
 type Role = "adult" | "child" | "pet";
 type DraftStatus = "idle" | "saving" | "done" | "error";
+type CropStatus = "needs-crop" | "cropped" | "too-small";
 
 type PersonDraft = {
   id: string;
@@ -14,12 +24,24 @@ type PersonDraft = {
   previewUrl: string;
   name: string;
   role: Role;
+  notes: string;
   status: DraftStatus;
   error: string | null;
+  cropStatus: CropStatus;
+  width: number | null;
+  height: number | null;
+  resolutionStatus: ResolutionStatus | null;
 };
 
 const MAX_BULK_PEOPLE = 10;
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const BULK_TOO_SMALL_ERROR =
+  "Photo is smaller than 256×256px. Remove it and pick a higher-resolution photo.";
+const BULK_NOTES_PLACEHOLDER: Record<Role, string> = {
+  adult: "e.g. mid-30s, round glasses",
+  child: "e.g. 2-year-old toddler",
+  pet: "e.g. golden retriever",
+};
 
 function fileStem(fileName: string) {
   return fileName
@@ -38,9 +60,32 @@ function createDraft(file: File): PersonDraft {
     previewUrl: URL.createObjectURL(file),
     name: fileStem(file.name),
     role: "adult",
+    notes: "",
     status: "idle",
     error: null,
+    cropStatus: "needs-crop",
+    width: null,
+    height: null,
+    resolutionStatus: null,
   };
+}
+
+function probeImageDimensions(
+  previewUrl: string,
+): Promise<{ width: number; height: number } | null> {
+  if (typeof Image === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      } else {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = previewUrl;
+  });
 }
 
 async function runWithConcurrency<T>(
@@ -69,6 +114,7 @@ export default function BulkAddPeopleDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [drafts, setDrafts] = useState<PersonDraft[]>([]);
+  const [activeCropDraftId, setActiveCropDraftId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -76,6 +122,16 @@ export default function BulkAddPeopleDialog({
 
   const remainingSlots = MAX_BULK_PEOPLE - drafts.length;
   const completedCount = drafts.filter((draft) => draft.status === "done").length;
+  const validDrafts = drafts.filter((draft) => draft.cropStatus !== "too-small");
+  const framedCount = validDrafts.filter((draft) => draft.cropStatus === "cropped").length;
+  const nextUnframedDraft =
+    drafts.find((draft) => draft.status !== "done" && draft.cropStatus === "needs-crop") ?? null;
+  const hasTooSmallDraft = drafts.some(
+    (draft) => draft.status !== "done" && draft.cropStatus === "too-small",
+  );
+  const activeCropDraft = activeCropDraftId
+    ? (drafts.find((draft) => draft.id === activeCropDraftId) ?? null)
+    : null;
   const hasRowsToSave = drafts.some((draft) => draft.status !== "done");
   const canSave = drafts.length > 0 && hasRowsToSave && !pending;
 
@@ -84,6 +140,9 @@ export default function BulkAddPeopleDialog({
     if (editableDrafts.some((draft) => !draft.name.trim())) return "Every person needs a name.";
     if (editableDrafts.some((draft) => draft.name.trim().length > ROSTER_NAME_MAX_LENGTH)) {
       return `Names must be ${ROSTER_NAME_MAX_LENGTH} characters or fewer.`;
+    }
+    if (editableDrafts.some((draft) => draft.notes.trim().length > ROSTER_NOTES_MAX_LENGTH)) {
+      return ROSTER_NOTES_TOO_LONG_MESSAGE;
     }
     return null;
   }, [drafts]);
@@ -112,18 +171,61 @@ export default function BulkAddPeopleDialog({
     }
 
     if (nextFiles.length === 0) return;
-    setDrafts((current) => [...current, ...nextFiles.map(createDraft)]);
+    const createdDrafts = nextFiles.map(createDraft);
+    setDrafts((current) => [...current, ...createdDrafts]);
+
+    createdDrafts.forEach((draft) => {
+      void probeImageDimensions(draft.previewUrl).then((dims) => {
+        if (!dims) return;
+        const assessment = assessReferenceResolution(dims.width, dims.height);
+        setDrafts((current) =>
+          current.map((item) => {
+            if (item.id !== draft.id || item.cropStatus !== "needs-crop") return item;
+            if (assessment.status === "too-small") {
+              return {
+                ...item,
+                width: dims.width,
+                height: dims.height,
+                cropStatus: "too-small",
+                resolutionStatus: "too-small",
+                error: BULK_TOO_SMALL_ERROR,
+              };
+            }
+            return {
+              ...item,
+              width: dims.width,
+              height: dims.height,
+              resolutionStatus: assessment.status,
+            };
+          }),
+        );
+        if (assessment.status === "too-small") {
+          setActiveCropDraftId((currentId) => (currentId === draft.id ? null : currentId));
+        }
+      });
+    });
   };
 
-  const updateDraft = (id: string, patch: Partial<Pick<PersonDraft, "name" | "role">>) => {
+  const updateDraft = (
+    id: string,
+    patch: Partial<Pick<PersonDraft, "name" | "role" | "notes">>,
+  ) => {
     setDrafts((current) =>
       current.map((draft) =>
-        draft.id === id ? { ...draft, ...patch, error: null, status: "idle" } : draft,
+        draft.id === id
+          ? {
+              ...draft,
+              ...patch,
+              error: draft.cropStatus === "too-small" ? draft.error : null,
+              status: "idle",
+            }
+          : draft,
       ),
     );
   };
 
   const removeDraft = (id: string) => {
+    setActiveCropDraftId((currentId) => (currentId === id ? null : currentId));
     setDrafts((current) => {
       const draft = current.find((item) => item.id === id);
       if (draft) URL.revokeObjectURL(draft.previewUrl);
@@ -131,9 +233,46 @@ export default function BulkAddPeopleDialog({
     });
   };
 
+  const handleCropComplete = (croppedFile: File) => {
+    if (!activeCropDraftId) return;
+    const targetId = activeCropDraftId;
+    const nextUrl = URL.createObjectURL(croppedFile);
+    let nextUnframedId: string | null = null;
+
+    for (const item of draftsRef.current) {
+      if (item.id === targetId) {
+        URL.revokeObjectURL(item.previewUrl);
+        continue;
+      }
+      if (!nextUnframedId && item.status !== "done" && item.cropStatus === "needs-crop") {
+        nextUnframedId = item.id;
+      }
+    }
+
+    setDrafts((current) =>
+      current.map((item) =>
+        item.id === targetId
+          ? {
+              ...item,
+              file: croppedFile,
+              previewUrl: nextUrl,
+              cropStatus: "cropped",
+              resolutionStatus: "ok",
+              width: OUTPUT_WIDTH,
+              height: OUTPUT_HEIGHT,
+              error: null,
+              status: "idle",
+            }
+          : item,
+      ),
+    );
+    setActiveCropDraftId(nextUnframedId);
+  };
+
   const resetAndClose = () => {
     drafts.forEach((draft) => URL.revokeObjectURL(draft.previewUrl));
     setDrafts([]);
+    setActiveCropDraftId(null);
     setError(null);
     setOpen(false);
     if (fileRef.current) fileRef.current.value = "";
@@ -146,6 +285,9 @@ export default function BulkAddPeopleDialog({
 
   const saveAll = async () => {
     setError(null);
+    if (hasTooSmallDraft || nextUnframedDraft !== null) {
+      return;
+    }
     if (invalidMessage) {
       setError(invalidMessage);
       return;
@@ -174,6 +316,7 @@ export default function BulkAddPeopleDialog({
           body: JSON.stringify({
             name: displayName,
             role: draft.role,
+            notes: draft.notes.trim() || null,
           }),
         });
         if (!res.ok) {
@@ -279,10 +422,11 @@ export default function BulkAddPeopleDialog({
                     <h2 className="serif mt-3 text-3xl tracking-[-0.02em]">Add up to 10 people</h2>
                   </div>
                   <button
+                    type="button"
                     onClick={close}
                     disabled={pending}
-                    aria-label="Close"
-                    className="spring-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[color:var(--color-ink-muted)] hover:bg-[color:var(--color-line)] hover:text-[color:var(--color-ink)] disabled:opacity-50"
+                    aria-label="Close dialog"
+                    className="spring-press inline-flex h-8 w-8 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[color:var(--color-ink-muted)] hover:bg-[color:var(--color-line)] hover:text-[color:var(--color-ink)] disabled:opacity-50 sm:min-h-0 sm:min-w-0"
                   >
                     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
                       <path
@@ -341,27 +485,47 @@ export default function BulkAddPeopleDialog({
                     Choose or drop reference photos
                   </span>
                   <span className="text-sm text-[color:var(--color-ink-muted)]">
-                    {remainingSlots > 0
-                      ? `${remainingSlots} ${remainingSlots === 1 ? "slot" : "slots"} left in this batch`
-                      : "Batch limit reached"}
+                    {drafts.length === 0
+                      ? "Up to 10 photos per batch. You'll frame each person's face and shoulders before adding them to My Family."
+                      : remainingSlots > 0
+                        ? `${remainingSlots} ${remainingSlots === 1 ? "slot" : "slots"} left in this batch`
+                        : "Batch limit reached"}
                   </span>
                 </label>
+
+                {drafts.length === 0 && (
+                  <div className="mt-4">
+                    <ReferencePhotoGuide compact />
+                  </div>
+                )}
 
                 {drafts.length > 0 && (
                   <div className="mt-5 space-y-3">
                     {drafts.map((draft, index) => (
                       <div
                         key={draft.id}
-                        className="grid gap-3 rounded-[var(--radius-lg)] border border-[color:var(--color-line)] bg-[color:var(--color-bg)] p-3 shadow-[var(--shadow-sm)] sm:grid-cols-[88px_minmax(0,1fr)_130px_auto]"
+                        className="grid gap-3 rounded-[var(--radius-lg)] border border-[color:var(--color-line)] bg-[color:var(--color-bg)] p-3 shadow-[var(--shadow-sm)] sm:grid-cols-[80px_minmax(0,1fr)_130px_auto]"
                       >
-                        <div className="relative h-24 overflow-hidden rounded-[var(--radius-sm)] border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg-tinted-butter)] sm:h-[88px]">
+                        <button
+                          type="button"
+                          onClick={() => setActiveCropDraftId(draft.id)}
+                          disabled={
+                            pending || draft.status === "done" || draft.cropStatus === "too-small"
+                          }
+                          aria-label={
+                            draft.cropStatus === "cropped"
+                              ? `Re-frame ${draft.name || `person ${index + 1}`}`
+                              : `Frame ${draft.name || `person ${index + 1}`}`
+                          }
+                          className="relative h-[100px] w-20 shrink-0 overflow-hidden rounded-[var(--radius-sm)] border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg-tinted-butter)] disabled:cursor-default"
+                        >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={draft.previewUrl}
                             alt=""
-                            className="h-full w-full object-contain"
+                            className="h-full w-full object-cover"
                           />
-                        </div>
+                        </button>
                         <label className="block">
                           <span className="small-caps text-[color:var(--color-ink-muted)]">
                             Name
@@ -394,21 +558,91 @@ export default function BulkAddPeopleDialog({
                             <option value="pet">pet</option>
                           </select>
                         </label>
-                        <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                          <StatusPill status={draft.status} />
-                          {draft.status !== "done" && (
-                            <button
-                              type="button"
-                              onClick={() => removeDraft(draft.id)}
-                              disabled={pending}
-                              className="text-xs font-semibold text-[color:var(--color-ink-muted)] hover:text-[color:var(--color-coral-deep)] hover:underline disabled:opacity-50"
-                            >
-                              Remove
-                            </button>
-                          )}
+                        <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-end">
+                          <StatusPill status={draft.status} cropStatus={draft.cropStatus} />
+                          <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+                            {draft.status !== "done" && draft.cropStatus === "needs-crop" && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveCropDraftId(draft.id)}
+                                disabled={pending}
+                                className="btn btn-ghost btn-sm"
+                              >
+                                Frame photo
+                              </button>
+                            )}
+                            {draft.status !== "done" && draft.cropStatus === "cropped" && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveCropDraftId(draft.id)}
+                                disabled={pending}
+                                className="text-xs font-semibold text-[color:var(--color-ink-muted)] hover:text-[color:var(--color-ink)] disabled:opacity-50"
+                              >
+                                Re-frame
+                              </button>
+                            )}
+                            {draft.status !== "done" && (
+                              <button
+                                type="button"
+                                onClick={() => removeDraft(draft.id)}
+                                disabled={pending}
+                                className="text-xs font-semibold text-[color:var(--color-ink-muted)] hover:text-[color:var(--color-coral-deep)] hover:underline disabled:opacity-50"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
                         </div>
+                        <div className="sm:col-span-4">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <label
+                              htmlFor={`bulk-person-notes-${draft.id}`}
+                              className="small-caps text-[color:var(--color-ink-muted)]"
+                            >
+                              {draft.role === "pet" ? "Species & breed" : "Details"}{" "}
+                              <span className="opacity-60 normal-case tracking-normal text-[0.7rem]">
+                                (optional)
+                              </span>
+                            </label>
+                            {draft.notes.length > 0 && (
+                              <span
+                                className={`text-xs ${
+                                  draft.notes.length >= 110
+                                    ? "text-[color:var(--color-coral-deep)]"
+                                    : "text-[color:var(--color-ink-faint)]"
+                                }`}
+                              >
+                                {draft.notes.length}/{ROSTER_NOTES_MAX_LENGTH}
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            id={`bulk-person-notes-${draft.id}`}
+                            type="text"
+                            value={draft.notes}
+                            maxLength={ROSTER_NOTES_MAX_LENGTH}
+                            disabled={pending || draft.status === "done"}
+                            onChange={(event) =>
+                              updateDraft(draft.id, { notes: event.target.value })
+                            }
+                            placeholder={BULK_NOTES_PLACEHOLDER[draft.role]}
+                            className="mt-1 w-full rounded-[var(--radius-md)] border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg-elevated)] px-3 py-2 text-sm text-[color:var(--color-ink)] placeholder:text-[color:var(--color-ink-faint)] outline-none transition-all focus:border-[color:var(--color-coral)] focus:shadow-[var(--shadow-ring-coral)] disabled:opacity-70"
+                          />
+                        </div>
+                        {draft.cropStatus !== "too-small" &&
+                          draft.resolutionStatus === "low-res" && (
+                            <p
+                              role="status"
+                              className="rounded-[var(--radius-sm)] border border-[#fae7b7] bg-[color:var(--color-bg-tinted-butter)] px-2.5 py-1.5 text-xs text-[#6b4f12] sm:col-span-4"
+                            >
+                              Low resolution — results may be less sharp.
+                            </p>
+                          )}
                         {draft.error && (
-                          <p className="text-sm text-[color:var(--color-coral-deep)] sm:col-span-4">
+                          <p
+                            role="alert"
+                            className="text-sm text-[color:var(--color-coral-deep)] sm:col-span-4"
+                          >
                             {draft.error}
                           </p>
                         )}
@@ -418,17 +652,24 @@ export default function BulkAddPeopleDialog({
                 )}
 
                 {(error || invalidMessage) && (
-                  <p className="mt-4 rounded-[var(--radius-md)] bg-[color:var(--color-bg-tinted-coral)] px-4 py-3 text-sm text-[color:var(--color-coral-deep)]">
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-[var(--radius-md)] bg-[color:var(--color-bg-tinted-coral)] px-4 py-3 text-sm text-[color:var(--color-coral-deep)]"
+                  >
                     {error || invalidMessage}
                   </p>
                 )}
               </div>
 
-              <div className="flex flex-col gap-3 border-t border-[color:var(--color-line)] px-5 pb-12 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:pb-4">
+              <div className="flex flex-col gap-3 border-t border-[color:var(--color-line)] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:pb-4">
                 <p className="text-sm text-[color:var(--color-ink-muted)]">
                   {completedCount > 0
                     ? `${completedCount}/${drafts.length} saved`
-                    : "Review names before adding them to My Family."}
+                    : drafts.length === 0
+                      ? "Review names and frame each person before adding them to My Family."
+                      : nextUnframedDraft !== null
+                        ? `${framedCount} of ${validDrafts.length} photos framed — frame each person for best likeness.`
+                        : `All ${validDrafts.length} photos framed and ready to add to My Family.`}
                 </p>
                 <div className="flex items-center justify-end gap-3">
                   <button
@@ -439,25 +680,47 @@ export default function BulkAddPeopleDialog({
                   >
                     Cancel
                   </button>
-                  <button
-                    type="button"
-                    onClick={saveAll}
-                    disabled={!canSave}
-                    className="btn btn-coral"
-                  >
-                    {pending ? "Adding..." : "Add people"}
-                  </button>
+                  {nextUnframedDraft !== null ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveCropDraftId(nextUnframedDraft.id)}
+                      disabled={pending}
+                      className="btn btn-coral"
+                    >
+                      Frame next photo
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={saveAll}
+                      disabled={!canSave || hasTooSmallDraft || Boolean(invalidMessage)}
+                      className="btn btn-coral"
+                    >
+                      {pending ? "Adding..." : "Add people"}
+                    </button>
+                  )}
                 </div>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {activeCropDraft && (
+        <FaceCropDialog
+          open
+          file={activeCropDraft.file}
+          allowUseOriginal={false}
+          subjectRole={activeCropDraft.role}
+          onCancel={() => setActiveCropDraftId(null)}
+          onCrop={handleCropComplete}
+        />
+      )}
     </>
   );
 }
 
-function StatusPill({ status }: { status: DraftStatus }) {
+function StatusPill({ status, cropStatus }: { status: DraftStatus; cropStatus: CropStatus }) {
   if (status === "saving") {
     return <span className="chip chip-butter">saving</span>;
   }
@@ -467,5 +730,11 @@ function StatusPill({ status }: { status: DraftStatus }) {
   if (status === "error") {
     return <span className="chip chip-coral">retry</span>;
   }
-  return <span className="chip chip-ghost">ready</span>;
+  if (cropStatus === "too-small") {
+    return <span className="chip chip-coral">Too small</span>;
+  }
+  if (cropStatus === "cropped") {
+    return <span className="chip chip-sage">Framed</span>;
+  }
+  return <span className="chip chip-butter">Needs framing</span>;
 }

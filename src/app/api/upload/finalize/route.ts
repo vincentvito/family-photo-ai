@@ -3,7 +3,12 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { addPhotoToPerson } from "@/lib/roster-queries";
-import { deleteStoredImage, getStoredObjectSize, readStoredImage } from "@/lib/storage";
+import {
+  ReferenceImageValidationError,
+  deleteStoredImage,
+  getStoredObjectSize,
+  readStoredImage,
+} from "@/lib/storage";
 import { getTempRosterOwner, type RosterOwner } from "@/lib/temp-roster";
 import { getClientIp, isRateLimited } from "@/lib/request-limits";
 
@@ -71,6 +76,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ photo });
   } catch (err) {
     after(() => deleteStoredImage(tempKey).catch(() => {}));
+    if (err instanceof ReferenceImageValidationError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     const message = err instanceof Error ? err.message : "Upload failed";
     return NextResponse.json({ error: message }, { status: 500 });
   }

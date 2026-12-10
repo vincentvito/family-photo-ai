@@ -23,6 +23,11 @@ import {
 import { isMockModeEnabled, shouldUseMockProviderFallback } from "@/lib/runtime-flags";
 import { OpenAIImageInput } from "@/lib/openai/image-input";
 import { generateOpenAIImage } from "@/lib/openai/images";
+import {
+  referenceInputUrls,
+  ReferenceInputUnavailableError,
+  type ReferenceOutputInput,
+} from "@/lib/vibe-reference";
 
 const REGENERATION_TIMEOUT_MS = 270_000;
 
@@ -71,26 +76,35 @@ function parseSubjects(raw: string): Subject[] {
   }
 }
 
-function parsePredictionSlots(raw: string | null): PredictionSlot[] {
+export function parsePredictionSlots(raw: string | null): PredictionSlot[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((entry): PredictionSlot[] => {
-      if (typeof entry === "string") return [{ id: entry, retries: 0 }];
-      if (entry && typeof entry === "object" && typeof entry.id === "string") {
-        return [
-          {
+    return parsed
+      .flatMap((entry): PredictionSlot[] => {
+        if (typeof entry === "string") return [{ id: entry, retries: 0 }];
+        if (entry && typeof entry === "object" && typeof entry.id === "string") {
+          const slot: PredictionSlot = {
             id: entry.id,
             retries: typeof entry.retries === "number" ? entry.retries : 0,
-            ...(typeof entry.variationPrompt === "string"
-              ? { variationPrompt: entry.variationPrompt }
-              : {}),
-          },
-        ];
-      }
-      return [];
-    });
+          };
+          if (typeof entry.variationPrompt === "string") {
+            slot.variationPrompt = entry.variationPrompt;
+          }
+          if (typeof entry.basePrompt === "string") slot.basePrompt = entry.basePrompt;
+          if (entry.exactPrompt === true) slot.exactPrompt = true;
+          if (typeof entry.themeId === "string") slot.themeId = entry.themeId;
+          if (typeof entry.artStyleId === "string") slot.artStyleId = entry.artStyleId;
+          if (typeof entry.referenceInputIndex === "number") {
+            slot.referenceInputIndex = entry.referenceInputIndex;
+          }
+          if (typeof entry.slotIndex === "number") slot.slotIndex = entry.slotIndex;
+          return [slot];
+        }
+        return [];
+      })
+      .sort((left, right) => (left.slotIndex ?? 0) - (right.slotIndex ?? 0));
   } catch {
     return [];
   }
@@ -110,10 +124,12 @@ function resolveOriginalSlot(
   const slotIndex = rootImage.replicatePredictionId
     ? slots.findIndex((slot) => slot.id === rootImage.replicatePredictionId)
     : -1;
+  const slot = slotIndex >= 0 ? slots[slotIndex] : null;
 
   return {
     variantIndex: slotIndex >= 0 ? slotIndex : 0,
-    originalVariationPrompt: slotIndex >= 0 ? slots[slotIndex].variationPrompt : undefined,
+    originalVariationPrompt: slot?.variationPrompt,
+    slot,
   };
 }
 
@@ -191,6 +207,7 @@ export async function runRegeneration(args: {
   instruction: string;
   history: { instruction: string }[];
   originalVariationPrompt?: string;
+  originalSlot?: PredictionSlot | null;
   variantIndex: number;
   rootImageId: string;
 }): Promise<RegeneratedImage> {
@@ -230,6 +247,36 @@ export async function runRegeneration(args: {
     });
   }
 
+  if (args.generation.generationMethod === "vibe-reference" && args.generation.referenceInputs) {
+    let inputs: ReferenceOutputInput[];
+    try {
+      const parsed = JSON.parse(args.generation.referenceInputs);
+      inputs = Array.isArray(parsed) ? (parsed as ReferenceOutputInput[]) : [];
+    } catch {
+      inputs = [];
+    }
+    const saved = inputs[args.originalSlot?.referenceInputIndex ?? args.variantIndex] ?? inputs[0];
+    if (!saved || saved.version !== 1) {
+      throw new ReferenceInputUnavailableError("Saved reference inputs are missing.");
+    }
+    const guidance = buildRegenerationGuidance({
+      instruction: args.instruction,
+      history: args.history,
+    });
+    const predictionId = await createSinglePrediction({
+      modelId: saved.modelId,
+      modelSlug: saved.modelSlug,
+      basePrompt: [saved.prompt, guidance].join("\n\n"),
+      variantIndex: args.variantIndex,
+      aspectRatio: saved.aspectRatio,
+      imageUrls: referenceInputUrls(saved),
+      exactPrompt: true,
+      providerSettings: saved.providerSettings,
+    });
+    const image = await waitForPredictionImage(predictionId);
+    return { ...image, predictionId };
+  }
+
   const modelId = resolveModelId(args.generation.model);
   if (!isAspectSupported(modelId, args.aspectRatio)) {
     const supported = MODEL_CATALOG[modelId].supportedAspectRatios.join(", ");
@@ -238,21 +285,35 @@ export async function runRegeneration(args: {
     );
   }
 
+  const basePrompt = args.originalSlot?.basePrompt ?? args.generation.prompt;
+  const originalVariationPrompt =
+    args.originalSlot?.variationPrompt ?? args.originalVariationPrompt;
   const imageUrls = buildReferenceUrls(args.subjects, args.generation.locationReferencePath);
-  const variationPrompt = buildRegenerationGuidance({
+  const guidance = buildRegenerationGuidance({
     instruction: args.instruction,
     history: args.history,
-    originalVariationPrompt: args.originalVariationPrompt,
+    originalVariationPrompt,
   });
 
-  const predictionId = await createSinglePrediction({
-    modelId,
-    basePrompt: args.generation.prompt,
-    variantIndex: args.variantIndex,
-    aspectRatio: args.aspectRatio,
-    variationPrompt,
-    imageUrls,
-  });
+  const predictionId = args.originalSlot?.exactPrompt
+    ? await createSinglePrediction({
+        modelId,
+        basePrompt: [basePrompt, guidance].join("\n\n"),
+        variantIndex: args.variantIndex,
+        aspectRatio: args.aspectRatio,
+        imageUrls,
+        exactPrompt: true,
+        subjects: args.subjects,
+      })
+    : await createSinglePrediction({
+        modelId,
+        basePrompt,
+        variantIndex: args.variantIndex,
+        aspectRatio: args.aspectRatio,
+        variationPrompt: guidance,
+        imageUrls,
+        subjects: args.subjects,
+      });
   const image = await waitForPredictionImage(predictionId);
   return { ...image, predictionId };
 }
@@ -330,6 +391,7 @@ export async function refineImage(userId: string, input: z.infer<typeof RefineIn
     instruction: parsed.instruction,
     history: historyRows,
     originalVariationPrompt: originalSlot.originalVariationPrompt,
+    originalSlot: originalSlot.slot,
     variantIndex: originalSlot.variantIndex,
     rootImageId: sourceRoot.id,
   }).catch((error) => {

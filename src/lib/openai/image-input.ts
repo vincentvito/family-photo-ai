@@ -5,7 +5,7 @@ import type { AspectRatio } from "@/lib/providers/types";
 export const OpenAIImageInput = z.object({
   version: z.literal(1),
   model: z.enum(["gpt-image-2.5-sunburst", "gpt-image-2.5-flare"]),
-  quality: z.literal("medium"),
+  quality: z.enum(["low", "medium", "high"]),
   size: z.enum(["1024x1024", "1536x1024", "1024x1536"]),
   outputFormat: z.literal("png"),
   moderation: z.literal("low"),

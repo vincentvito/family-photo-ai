@@ -2,7 +2,7 @@ export type ThemeVariationPrompts = readonly [string, string, string, string];
 
 export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPrompts>> = {
   "golden-hour-beach": [
-    "Wide shoreline walk: subjects barefoot on wet reflective sand, full bodies visible, staggered naturally, one person glancing back, ocean horizon clean and low.",
+    "Wide shoreline walk: subjects barefoot on wet reflective sand, full bodies visible, staggered naturally, all subjects turning their faces warmly toward camera, ocean horizon clean and low.",
     "Seated dunes portrait: subjects nestled shoulder-to-shoulder on a blanket near sea oats, knee-up crop, grasses framing the foreground, warm rim light through the dunes.",
     "Low waterline candid: subjects at the retreating tide with small splashes and rolled cuffs, laughter caught mid-motion, lower camera near the sand, beach stretching behind.",
     "Tight wind portrait: waist-up or shoulder-up grouping with wind in hair and linen, sunset glow behind shoulders, soft negative space of sky and sea.",
@@ -20,27 +20,27 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
     "Doorway crop: tighter vertical-feeling composition through a kitchen doorway, linen textures, soft side light and calm expressions.",
   ],
   "vintage-polaroid": [
-    "Couch-squeeze snapshot: family packed close on the living-room couch, flash-lit faces, one person slightly cropped by the Polaroid edge.",
+    "Couch-squeeze snapshot: family packed close on the living-room couch, flash-lit faces, all subjects framed cleanly inside the Polaroid border with every face fully visible.",
     "Kitchen-counter snapshot: family leaning around a laminate counter with mugs or snacks, off-level framing and casual mid-laugh timing.",
-    "Hallway-flash frame: family clustered in a narrow hallway or doorway, direct flash, red-eye-era imperfection, warm paneling behind.",
-    "Floor-level candid: family sitting on carpet around scattered albums or toys, low awkward camera angle, one subject blurred by motion.",
+    "Hallway-flash frame: family clustered in a narrow hallway or doorway, direct flash, warm vintage print color cast and clear natural eyes, warm paneling behind.",
+    "Floor-level candid: family sitting on carpet around scattered albums or toys, low awkward camera angle, relaxed candid posture with every face crisp and recognizable.",
   ],
   "leibovitz-studio": [
     "Classical seated tableau: family arranged around one seated anchor subject, painterly triangular composition and controlled gestures.",
-    "Standing editorial frame: staggered standing group with tailored silhouettes, one subject slightly turned away, dramatic side light.",
+    "Standing editorial frame: staggered standing group with tailored silhouettes, all subjects angled in natural three-quarter poses with readable faces and sculpted studio key light.",
     "Close intimate crop: shoulder-to-shoulder grouping, faces layered in depth, quiet unscripted glances under Rembrandt light.",
     "Wide set portrait: family placed within the painted studio backdrop, polished floor visible, refined magazine-cover negative space.",
   ],
   "stacked-love": [
     "Tiered pyramid close-up: selected people arranged in a gentle vertical stack, taller subjects slightly higher, shorter subjects lower, faces close and smiling on a clean white backdrop.",
-    "Horizontal cheek line: selected people nestled in a tight shoulder-up row across the frame, heads nearly level, cheeks and shoulders overlapping, warm eye contact and monochrome studio softness.",
+    "Horizontal cheek line: selected people nestled in a tight shoulder-up row across the frame, heads nearly level, cheeks close together with every face cleanly separated and unobstructed, warm eye contact and monochrome studio softness.",
     "Graphic album-cover portrait: selected people clustered asymmetrically in the lower third or one side of the frame, diagonal face spacing, relaxed smiles and large clean white negative space.",
-    "Seated studio pile: one adult seated as the anchor, children leaning naturally against shoulders, second adult tucked behind or beside them, waist-up crop with relaxed visible hands.",
+    "Seated studio pile: subjects gathered close on a low studio bench, leaning warmly shoulder to shoulder with every face unobstructed, waist-up crop with relaxed visible hands.",
   ],
   "pop-icon-stage-portrait": [
-    "Text-free premium social teaser: subjects standing full-body on a dramatic concert stage, King of Pop Stage Portrait vibe, one adult in a vivid red military-style performance jacket with gold accents, black cropped pants, bright white socks and black loafers; another cast member in a black fedora-inspired hat; kids in coordinated sparkling black-and-white outfits, joyful confident poses.",
+    "Text-free premium social teaser: subjects standing full-body on a dramatic concert stage, King of Pop Stage Portrait vibe, subjects in coordinated 1980s pop-stage tailoring including vivid red-and-gold performance jackets and sparkling black-and-white stage outfits, clear unobstructed faces, joyful confident poses.",
     "Low stage hero frame: subjects staggered in a vertical concert-poster composition with IP-safe 1980s pop superstar stage energy, glittering spotlights, cinematic smoke, moonlit glossy floor reflections, no celebrity likeness, no names, no logos.",
-    "Tight performance-family crop: subjects shoulder-to-knee with sharp black-white-silver tailoring, sequined highlights, optional sunglasses or sparkling accessories where natural, theatrical smiles, deep blue-black shadows and bright follow-spot edges.",
+    "Tight performance-family crop: subjects shoulder-to-knee with sharp black-white-silver tailoring, sequined highlights, sparkling stage accessories kept clear of eyes and faces, theatrical smiles, deep blue-black shadows and bright follow-spot edges.",
     "Encore tableau: subjects arranged like a polished tour-photo finale on a smoky stage, dramatic hand poses, black-and-white performance styling with one red jacket accent, bright overhead beams, premium editorial quality, no text or watermark.",
   ],
   "galactic-family-adventure": [
@@ -71,7 +71,7 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
     "Ball-pit flash candid: subjects laughing in a colorful indoor ball pit, warm compact-camera flash, slightly off-center vertical snapshot, playful motion but clear faces.",
     "Mall-party portrait: subjects clustered in a bright early-2000s play-zone or mall-photo setting, denim layers, primary colors and polished nostalgic flash.",
     "Sticker-album family frame: subjects close together with casual striped tops, hoodies or denim, direct flash, cheerful clutter and premium print-ready color.",
-    "Low playful crop: subjects partially surrounded by colorful plastic balls or party props, one subject cropped candidly, warm JPEG-era color character and natural smiles.",
+    "Low playful crop: subjects partially surrounded by colorful plastic balls or party props, all subjects framed cleanly with unobstructed readable faces, warm JPEG-era color character and natural smiles.",
   ],
   "dockside-family-weekend": [
     "End-of-dock portrait: subjects gathered near the lake edge on weathered planks, folded towels and canvas tote nearby, waterline low and faces warmly rim-lit.",
@@ -101,7 +101,7 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
     "Color-block lineup: subjects full-to-three-quarter body on a seamless studio floor, turquoise, red and yellow panels behind, glossy props spaced cleanly.",
     "Beach-ball campaign crop: subjects shoulder-to-knee with beach-ball shapes and striped mats, bright commercial smiles, crisp catchlights and no text.",
     "Graphic staggered pose: subjects spread across the white cyclorama with bold summer color blocks, visible hands and stable contact shadows.",
-    "Tight pop portrait: subjects clustered against saturated color panels, sunglasses as simple props where natural, polished skin texture and clean white margins.",
+    "Tight pop portrait: subjects clustered against saturated color panels, bright summer props kept clear of faces, polished skin texture and clean white margins.",
   ],
   "whimsical-adventure-postcard": [
     "Station-platform postcard: subjects beside oversized luggage on a tiny illustrated platform, rolling hills behind, decorative blank border and no readable text.",
@@ -117,7 +117,7 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
   ],
   "toy-box-keepsake-portrait": [
     "Block-floor portrait: subjects gathered on a soft rug among generic wooden blocks, picture books and handmade keepsakes, low seated-level camera and bright window light.",
-    "Storybook-shelf frame: subjects near tidy cubbies and a reading nook, soft primary colors, relaxed parent-child gestures and clean face readability.",
+    "Storybook-shelf frame: subjects near tidy cubbies and a reading nook, soft primary colors, relaxed warm gestures and clean face readability.",
     "Toy-box candid: subjects reaching toward simple handmade toys and open storybooks, playful floor-level composition, uncluttered nursery texture.",
     "Keepsake close portrait: subjects shoulder-to-knee with maple wood, pastel rugs and blank book spines behind, warm smiles and polished keepsake finish.",
   ],
@@ -518,14 +518,14 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
     "Close sunny card crop: waist-up grouping with golden backlight and soft sea haze, festive red accents and a quiet sky margin for greeting text.",
   ],
   "national-geographic": [
-    "Ridge-pause frame: family silhouetted against layered mountains, one adjusting a pack strap, strong documentary spacing.",
+    "Ridge-pause frame: subjects clearly front-lit against layered mountains, one adjusting a pack strap, strong documentary spacing.",
     "Trail-movement frame: family walking single-file across scree or tundra, wind shaping clothing, vast valley opening beside them.",
     "Map-check candid: family gathered around a folded map or thermos on the ridge, real weather and practical gestures.",
     "Wide awe portrait: family small against the dawn landscape, placed on the right third with dramatic sky and mist.",
   ],
   "film-noir": [
-    "Desk-side mystery: family grouped around a heavy desk, one subject holding a sealed letter, venetian shadows cutting across faces.",
-    "Window-silhouette frame: family near the blinds with hard backlight, elegant profiles and protective body language.",
+    "Desk-side mystery: family grouped around a heavy desk, one subject holding a sealed letter, venetian shadows across the background wall with clearly lit faces.",
+    "Window-silhouette frame: subjects near venetian blinds casting striped shadows on the background wall, front-lit three-quarter faces clearly readable and poised body language.",
     "Doorway noir tableau: staggered figures in a dim office doorway, one glancing over a shoulder, deep negative shadow.",
     "Close silver portrait: tight dramatic grouping with faces emerging from black, silk highlights and a single practical lamp.",
   ],
@@ -563,7 +563,7 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
     "Brownstone-step portrait: family on stoop steps, city texture behind, relaxed stacked composition.",
     "Crosswalk motion frame: family mid-stride across a quiet street, taxis and architecture softened in background.",
     "Corner-deli candid: family gathered near a neighborhood storefront, one subject turning back toward camera.",
-    "Rooftop skyline portrait: family placed against distant skyline, wind and evening light shaping silhouettes.",
+    "Rooftop skyline portrait: family placed against distant skyline, wind and warm evening key light keeping every face clearly lit against the distant skyline.",
   ],
   "paris-family-stroll": [
     "Morning-walk frame: family walking along a limestone street, Eiffel Tower large but soft in background.",
@@ -599,11 +599,11 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
     "Poolside loungers: family arranged beside a glamorous pool, crisp resort geometry and sunlit leisure.",
     "Terrace cocktail frame: family on a tiled terrace with mid-century furniture, relaxed elegant poses.",
     "Wide estate composition: family small in a luxurious architectural setting, pool and palms leading the eye.",
-    "Close resort portrait: tighter grouping with sunglasses, towels and saturated vacation color.",
+    "Close resort portrait: tighter resort grouping with striped towels, poolside props kept clear of faces, and saturated vacation color.",
   ],
   "y2k-disposable": [
     "Party-kitchen flash: family squeezed around a kitchen counter, harsh flash, casual early-2000s clutter.",
-    "Basement-couch frame: family on a low couch, off-center crop, motion blur and date-stamp energy.",
+    "Basement-couch frame: family on a low couch, off-center crop, crisp recognizable faces and nostalgic 2003 date-stamp energy.",
     "Hallway snapshot: family in a doorway or hall, direct flash and awkward candid timing.",
     "Table-game candid: family around a table mid-game or snack moment, plastic cups and flash reflections.",
   ],
@@ -633,7 +633,7 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
   ],
   "disney-world": [
     "Castle-plaza arrival: subjects full-body on warm stone pavers near flowerbeds and banners, colorful vacation outfits, snacks or balloons in hand, fantasy castle silhouette centered softly behind.",
-    "Parade-curb candid: subjects sitting or leaning along a cheerful parade curb, one child waving toward off-frame activity, lanterns and festive bunting around them, no characters or logos.",
+    "Parade-curb candid: subjects sitting or leaning along a cheerful parade curb, subjects waving warmly with smiles toward camera, lanterns and festive bunting around them, no characters or logos.",
     "Fireworks-night portrait: waist-up close grouping with glowing castle lights and soft fireworks bokeh behind, relaxed after-dark vacation smiles, ears and snack details visible without branding.",
     "Garden-walk wide frame: subjects walking across a landscaped castle garden path, flowerbeds and decorative bridges leading the eye, wider environment and sky giving the vacation scene scale.",
   ],
@@ -848,7 +848,7 @@ export const THEME_VARIATION_PROMPTS: Partial<Record<string, ThemeVariationPromp
     "Wide spring garden card: subjects smaller in the lower third among blooms with trellis behind, mostly environment and clean pastel negative space for text.",
   ],
   "card-fathers-day": [
-    "Backyard-catch card: father tossing baseball with children, greeting space upper-left.",
+    "Backyard-catch card: subjects sharing a cheerful backyard catch with a baseball and glove, greeting space upper-left.",
     "Shoulder-lift portrait: subjects in warm affectionate pose, blank sky or foliage text area.",
     "Fence-side candid: subjects near bicycle and fence, dappled light, balanced text zone.",
     "Close denim portrait: tighter grouping in chambray and denim, soft backyard details around greeting space.",

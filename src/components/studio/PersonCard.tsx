@@ -96,7 +96,7 @@ export default function PersonCard({
       className="card overflow-hidden"
       whileHover={{ y: -3, transition: { type: "spring", stiffness: 320, damping: 22 } }}
     >
-      <div className="px-4 pb-2.5 pt-4">
+      <div className="min-w-0 px-4 pb-2.5 pt-4">
         <div className="flex items-center gap-2">
           <span className={`dot ${color.dot}`} aria-hidden />
           <p className="serif truncate text-xl leading-none tracking-[-0.02em]">{person.name}</p>
@@ -104,6 +104,14 @@ export default function PersonCard({
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <span className={`chip ${color.chip}`}>{person.role}</span>
         </div>
+        {person.notes?.trim() && (
+          <p
+            title={person.notes}
+            className="mt-2 truncate text-xs text-[color:var(--color-ink-muted)]"
+          >
+            {person.notes}
+          </p>
+        )}
       </div>
 
       <div className="px-4 pt-2">

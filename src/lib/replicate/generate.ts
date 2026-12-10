@@ -1,5 +1,6 @@
 import { fetchOutputImage, getReplicateClient } from "./client";
 import { MODEL_CATALOG, type GenerationModelId, isAspectSupported } from "./models";
+import { stripSpecCameraFraming } from "@/lib/prompts";
 import { publicUrl } from "@/lib/storage";
 import type { AspectRatio, Subject } from "@/lib/providers/types";
 import { CUSTOM_SCENE_COMPOSITION_DIRECTIVE } from "@/lib/themes";
@@ -56,8 +57,6 @@ type CompositionMode = {
   spacingRule: string;
   subjectSize: string;
   backgroundComplexity: "simple" | "moderate" | "rich";
-  expressionFlexibility: "medium" | "high";
-  expressionIntensity: "low" | "medium" | "medium-high";
 };
 
 type ScenePressure = "low" | "medium" | "high" | "very-high";
@@ -104,6 +103,7 @@ export async function createGenerationPredictions(
         aspectRatio: args.aspectRatio,
         variationPrompt: slot.variationPrompt,
         imageUrls,
+        subjects: args.subjects,
         exactPrompt: args.exactPrompts,
       });
       const createdSlot: PredictionSlot = {
@@ -214,6 +214,7 @@ export async function createSinglePrediction(args: {
   variationPrompt?: string;
   variationPrompts?: readonly string[];
   imageUrls: string[];
+  subjects?: Subject[];
   /** Exact saved prompt for the reference method. */
   exactPrompt?: boolean;
   providerSettings?: ReferenceOutputInput["providerSettings"];
@@ -233,6 +234,7 @@ export async function createSinglePrediction(args: {
         args.aspectRatio,
         args.variationPrompt,
         args.variationPrompts,
+        args.subjects,
       );
 
   const input =
@@ -241,8 +243,8 @@ export async function createSinglePrediction(args: {
           prompt,
           images: args.imageUrls,
           aspect_ratio: args.aspectRatio,
-          resolution: "1k",
-          output_format: "jpg",
+          resolution: args.providerSettings?.resolution ?? "2k",
+          output_format: args.providerSettings?.outputFormat ?? "jpg",
           grounding: false,
         }
       : args.modelId === "nanobanana" || args.modelId === "nano-banana-3"
@@ -250,8 +252,7 @@ export async function createSinglePrediction(args: {
             prompt,
             image_input: args.imageUrls,
             aspect_ratio: args.aspectRatio,
-            resolution:
-              args.modelId === "nano-banana-3" ? "1K" : (args.providerSettings?.resolution ?? "1K"),
+            resolution: args.providerSettings?.resolution ?? "2K",
             output_format: args.providerSettings?.outputFormat ?? "jpg",
           }
         : args.modelId === "nano-banana-pro"
@@ -267,7 +268,7 @@ export async function createSinglePrediction(args: {
               prompt,
               input_images: args.imageUrls,
               aspect_ratio: args.aspectRatio,
-              quality: args.providerSettings?.quality ?? model.gptImageQuality ?? "medium",
+              quality: args.providerSettings?.quality ?? model.gptImageQuality ?? "high",
               number_of_images: 1,
               output_format: args.providerSettings?.outputFormat ?? "jpeg",
               moderation: args.providerSettings?.moderation ?? "low",
@@ -286,6 +287,7 @@ export function buildGenerationPredictionPrompts(args: {
   aspectRatio: AspectRatio;
   variants?: number;
   variationPrompts?: readonly string[];
+  subjects?: Subject[];
 }): string[] {
   const variants = args.variants ?? 4;
   return Array.from({ length: variants }, (_, variantIndex) => {
@@ -300,6 +302,8 @@ export function buildGenerationPredictionPrompts(args: {
       args.variationPrompts && args.variationPrompts.length > 0
         ? args.variationPrompts[variantIndex % args.variationPrompts.length]
         : undefined,
+      args.variationPrompts,
+      args.subjects,
     );
   });
 }
@@ -368,9 +372,10 @@ function extractOutputUrl(output: unknown): string | null {
 function buildVariantPrompt(
   basePrompt: string,
   variant: number,
-  _aspectRatio: AspectRatio,
+  aspectRatio: AspectRatio,
   variationPromptOverride?: string,
   variationPrompts?: readonly string[],
+  subjects?: readonly Subject[],
 ): string {
   // Custom scenes already specify their creative direction. Recognize the
   // composer-owned line (also persisted for retries), not words in the scene.
@@ -387,35 +392,79 @@ function buildVariantPrompt(
         ? variationPrompts[variant % variationPrompts.length]
         : "Use a natural alternate pose, gaze or micro-composition while keeping the same setting, light, wardrobe and mood."),
   );
+  const subjectCount = subjects?.length ?? 0;
   const scenePressure = getScenePressure(`${basePrompt} ${rawVariationPrompt}`);
-  const compositionMode = tuneCompositionMode(
+  const pressureTunedMode = tuneCompositionMode(
     getCompositionMode(variant, rawVariationPrompt),
     scenePressure,
   );
+  const compositionMode =
+    subjectCount >= 3
+      ? tuneCompositionModeForSubjectCount(pressureTunedMode, subjectCount, aspectRatio)
+      : pressureTunedMode;
   const shotDetail = stripCompositionLanguage(rawVariationPrompt);
-  const expressionDirection = getExpressionDirection(
-    `${basePrompt} ${rawVariationPrompt}`,
-    compositionMode,
+  const expressionDirection = getExpressionDirection(`${basePrompt} ${rawVariationPrompt}`);
+  const { identityLock, sceneBody } = splitIdentityLockBlock(basePrompt);
+  const cleanedSceneBody = deduplicateSceneCameraLine(sceneBody);
+
+  const blocks: string[] = [];
+  if (identityLock) {
+    blocks.push(identityLock);
+  }
+  blocks.push(
+    [
+      "Variant composition mode:",
+      buildCompositionModePrompt(compositionMode, scenePressure, subjectCount, aspectRatio),
+      "Variant composition mode owns crop, camera distance, subject scale, lens feel, spacing, and environment priority.",
+    ].join("\n"),
+  );
+  blocks.push(`Shot detail: ${shotDetail}`);
+  if (cleanedSceneBody) {
+    blocks.push(cleanedSceneBody);
+  }
+  blocks.push(
+    `Natural expressions: Allow relaxed, natural expressions that fit the scene while preserving each person's exact eye shape, brow structure, nose, jawline, and natural smile geometry. ${expressionDirection}`,
   );
 
-  return [
-    "Variant composition mode:",
-    buildCompositionModePrompt(compositionMode, scenePressure),
-    "Use this composition mode as the source of truth for crop, camera distance, subject scale, lens feel, spacing, and environment priority.",
-    "",
-    `Shot detail: ${shotDetail}`,
-    "",
-    "Base scene and identity:",
-    basePrompt,
-    "",
-    "Expression override:",
-    "Identity preservation applies only to facial structure, age cues, skin tone, hair, and recognizable facial features.",
-    "Do not preserve the exact expression, smile shape, eyebrow tension, mouth shape, selfie emotion, or facial pose from the reference images.",
-    "",
-    `Scene-driven expressions: ${expressionDirection}`,
-  ]
-    .join("\n")
-    .replace(/—|â€”/g, "-");
+  return blocks.join("\n\n").replace(/—|â€”/g, "-");
+}
+
+function splitIdentityLockBlock(basePrompt: string): {
+  identityLock: string | null;
+  sceneBody: string;
+} {
+  if (!basePrompt.startsWith("Identity lock:")) {
+    return { identityLock: null, sceneBody: basePrompt };
+  }
+  const boundary = basePrompt.indexOf("\n\n");
+  if (boundary === -1) {
+    return { identityLock: basePrompt, sceneBody: "" };
+  }
+  return {
+    identityLock: basePrompt.slice(0, boundary),
+    sceneBody: basePrompt.slice(boundary + 2),
+  };
+}
+
+function deduplicateSceneCameraLine(sceneBody: string): string {
+  if (!sceneBody) return sceneBody;
+  const blocks = sceneBody.split("\n\n");
+  const updated: string[] = [];
+
+  for (const block of blocks) {
+    if (block.startsWith("Camera and framing:")) {
+      const rawCamera = block.slice("Camera and framing:".length).trim();
+      const opticalOnly = stripSpecCameraFraming(rawCamera);
+      if (opticalOnly) {
+        const punctuated = /[.!?]$/u.test(opticalOnly) ? opticalOnly : `${opticalOnly}.`;
+        updated.push(`Camera and optics: ${punctuated}`);
+      }
+      continue;
+    }
+    updated.push(block);
+  }
+
+  return updated.join("\n\n");
 }
 
 function buildCustomVariantPrompt(basePrompt: string, variant: number): string {
@@ -427,7 +476,6 @@ function buildCustomVariantPrompt(basePrompt: string, variant: number): string {
   ];
 
   return [
-    "Base scene and identity:",
     basePrompt,
     "",
     `Custom scene variation ${variant + 1}:`,
@@ -447,34 +495,21 @@ function normalizeVariationPrompt(prompt: string): string {
     .replace(/\beveryone\b/giu, "the subjects");
 }
 
-function stripCompositionLanguage(prompt: string): string {
+export function stripCompositionLanguage(prompt: string): string {
   return prompt
-    .replace(/\bfull-body or three-quarter\b/giu, "clear")
-    .replace(/\bfull-body\b/giu, "clear")
-    .replace(/\bhead-to-toe\b/giu, "clear")
-    .replace(/\bwaist-up or shoulder-up\b/giu, "close")
-    .replace(/\bwaist-up\b/giu, "close")
-    .replace(/\bshoulder-up\b/giu, "close")
-    .replace(/\bknee-up\b/giu, "medium")
-    .replace(/\bthree-quarter\b/giu, "medium")
+    .replace(/\b(?:full-body or three-quarter|full-body|head-to-toe)\b/giu, "")
+    .replace(/\b(?:waist-up or shoulder-up|waist-up|shoulder-up)\b/giu, "close")
+    .replace(/\b(?:knee-up|three-quarter)\b/giu, "medium")
     .replace(/\btight(?:er)?\b/giu, "intimate")
     .replace(/\bwide\b/giu, "environmental")
     .replace(/\bside-oriented cinematic walk\b/giu, "walking")
     .replace(/\bside-oriented street-crossing line\b/giu, "street-crossing line")
-    .replace(
-      /\bmostly side-facing(?: bodies)?(?: with slight natural face turns(?: toward camera)?(?: for readable faces)?)?\b/giu,
-      "",
-    )
-    .replace(/\bwith slight natural face turns(?: toward camera)?(?: for readable faces)?\b/giu, "")
-    .replace(/\breadable faces?\b/giu, "")
-    .replace(/\bfaces readable\b/giu, "")
-    .replace(/\bevenly spaced(?: one behind another)?\b/giu, "")
-    .replace(/\bwithout overlap\b/giu, "")
     .replace(/\bvertical album-cover framing\b/giu, "album-cover mood")
     .replace(/\s{2,}/gu, " ")
     .replace(/\s+,/gu, ",")
     .replace(/,\s*,/gu, ",")
     .replace(/:\s*,\s*/gu, ": ")
+    .replace(/\band\s*\./gu, ".")
     .replace(/,\s*\./gu, ".")
     .trim();
 }
@@ -502,7 +537,6 @@ function tuneCompositionMode(mode: CompositionMode, pressure: ScenePressure): Co
     return {
       ...mode,
       spacingRule: `${mode.spacingRule}; preserve equal visual importance for each subject`,
-      expressionFlexibility: "high",
     };
   }
 
@@ -513,7 +547,6 @@ function tuneCompositionMode(mode: CompositionMode, pressure: ScenePressure): Co
       backgroundComplexity:
         mode.backgroundComplexity === "rich" ? "moderate" : mode.backgroundComplexity,
       spacingRule: `${mode.spacingRule}; controlled subject separation and equal visual importance for each subject`,
-      expressionFlexibility: "high",
     };
   }
 
@@ -523,7 +556,44 @@ function tuneCompositionMode(mode: CompositionMode, pressure: ScenePressure): Co
     environmentPriority: mode.environmentPriority === "high" ? "medium" : mode.environmentPriority,
     backgroundComplexity: "moderate",
     spacingRule: `${mode.spacingRule}; strict subject separation and equal visual importance for each subject`,
-    expressionFlexibility: "high",
+  };
+}
+
+function tuneCompositionModeForSubjectCount(
+  mode: CompositionMode,
+  subjectCount: number,
+  aspectRatio: AspectRatio,
+): CompositionMode {
+  if (subjectCount < 3) return mode;
+
+  const isDistantEnvironmental =
+    mode.cameraDistance === "moderate-wide" ||
+    /35-50%|40-55%|35-55%/i.test(mode.subjectSize) ||
+    mode.cropType.includes("environmental");
+
+  const nextFacePriority: CompositionMode["facePriority"] =
+    subjectCount >= 4 ? "critical" : mode.facePriority === "medium" ? "high" : mode.facePriority;
+
+  const baseSpacingRule =
+    subjectCount >= 4 && aspectRatio === "2:3"
+      ? `${mode.spacingRule}; arrange in two staggered rows for 2:3 portrait balance`
+      : mode.spacingRule;
+
+  return {
+    ...mode,
+    facePriority: nextFacePriority,
+    ...(isDistantEnvironmental
+      ? {
+          cropType: mode.cropType.includes("card")
+            ? "medium-close group card crop"
+            : "medium group portrait crop",
+          cameraDistance: "moderate-close",
+          subjectSize: "subjects occupy roughly 60-75% of image height",
+          environmentPriority: "medium",
+          backgroundComplexity: "moderate",
+        }
+      : {}),
+    spacingRule: baseSpacingRule,
   };
 }
 
@@ -539,8 +609,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "tight grouping placed low or to one side with clean greeting area",
       subjectSize: "subjects occupy roughly 65-80% of image height",
       backgroundComplexity: "simple",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     };
   }
   if (/slot 2 composition/iu.test(prompt)) {
@@ -554,8 +622,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "clear cast silhouette balanced opposite greeting space",
       subjectSize: "subjects occupy roughly 55-70% of image height",
       backgroundComplexity: "moderate",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     };
   }
   if (/slot 3 composition/iu.test(prompt)) {
@@ -569,8 +635,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "stable grouping around one prop or architectural edge",
       subjectSize: "subjects occupy roughly 60-75% of image height",
       backgroundComplexity: "moderate",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     };
   }
   if (/slot 4 composition/iu.test(prompt)) {
@@ -584,8 +648,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "cast in lower third with large calm greeting area",
       subjectSize: "subjects occupy roughly 35-50% of image height",
       backgroundComplexity: "rich",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     };
   }
   if (/\b(horizontal cheek line|tight shoulder-up row|heads nearly level)\b/iu.test(prompt)) {
@@ -602,8 +664,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "evenly spaced along crosswalk stripes without overlap",
       subjectSize: "subjects occupy roughly 60-75% of image height",
       backgroundComplexity: "moderate",
-      expressionFlexibility: "high",
-      expressionIntensity: "low",
     };
   }
   if (/\b(album-cover|magazine cover|negative space|crop-contrast)\b/iu.test(prompt)) {
@@ -617,8 +677,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "tight staggered grouping with one clean negative-space field",
       subjectSize: "subjects occupy roughly 65-80% of image height",
       backgroundComplexity: "simple",
-      expressionFlexibility: "high",
-      expressionIntensity: "low",
     };
   }
   if (
@@ -636,8 +694,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "clear grouping anchored by one named prop or setting edge",
       subjectSize: "subjects occupy roughly 60-75% of image height",
       backgroundComplexity: "moderate",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     };
   }
   if (
@@ -655,8 +711,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "asymmetrical spacing with hands or feet visible when relevant",
       subjectSize: "subjects occupy roughly 60-75% of image height",
       backgroundComplexity: "moderate",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium-high",
     };
   }
   if (
@@ -679,8 +733,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "clear silhouettes with foreground and background layers",
       subjectSize: "subjects occupy roughly 40-55% of image height",
       backgroundComplexity: "rich",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     };
   }
 
@@ -696,8 +748,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "coherent grouping with one prop or setting edge",
       subjectSize: "subjects occupy roughly 60-75% of image height",
       backgroundComplexity: "moderate",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     },
     {
       cropType: "medium-full story frame",
@@ -709,8 +759,6 @@ function getCompositionMode(variant: number, prompt: string): CompositionMode {
       spacingRule: "asymmetrical spacing without overlap",
       subjectSize: "subjects occupy roughly 60-75% of image height",
       backgroundComplexity: "moderate",
-      expressionFlexibility: "high",
-      expressionIntensity: "medium",
     },
     closePortraitMode("face-led crop contrast"),
   ];
@@ -728,8 +776,6 @@ function closePortraitMode(spacingRule: string): CompositionMode {
     spacingRule,
     subjectSize: "subjects occupy roughly 70-85% of image height",
     backgroundComplexity: "simple",
-    expressionFlexibility: "high",
-    expressionIntensity: "low",
   };
 }
 
@@ -744,23 +790,38 @@ function environmentalMode(): CompositionMode {
     spacingRule: "clear silhouettes with foreground and background layers",
     subjectSize: "subjects occupy roughly 40-55% of image height",
     backgroundComplexity: "rich",
-    expressionFlexibility: "high",
-    expressionIntensity: "medium",
   };
 }
 
-function buildCompositionModePrompt(mode: CompositionMode, scenePressure: ScenePressure): string {
-  return [
-    `Crop: ${mode.cropType}; ${mode.cameraDistance} camera distance; ${mode.subjectSize}.`,
+function buildCompositionModePrompt(
+  mode: CompositionMode,
+  scenePressure: ScenePressure,
+  subjectCount = 0,
+  aspectRatio: AspectRatio = "3:2",
+): string {
+  const lines = [
+    `Crop: ${mode.cropType}; ${mode.cameraDistance} distance; ${mode.subjectSize}.`,
     `Focus priority: ${renderFocusPriority(mode)}`,
-    `Faces: ${renderFacePriority(mode.facePriority)} Maintain equal visual importance and facial readability across all subjects. Avoid heavy face overlap or partial facial occlusion between subjects.`,
+    `Faces: ${renderFacePriority(mode.facePriority)} Maintain equal visual importance and facial readability without face overlap or occlusion.${
+      subjectCount >= 3
+        ? " Keep every face unobstructed and turned front or three-quarter toward the camera (no profiles, backs turned, or foreground props crossing faces)."
+        : ""
+    }`,
     `Environment: ${renderEnvironment(mode)}`,
-    `Pose and limbs: ${mode.poseStyle}; ${renderPoseLogic(mode.poseStyle)}`,
-    `Spacing: ${mode.spacingRule}. Avoid placing faces or hands too close to image edges where distortion may occur.`,
+    `Pose and limbs: ${mode.poseStyle}; ${renderPoseLogic(mode.poseStyle, subjectCount)}`,
+    `Spacing: ${mode.spacingRule}. Avoid placing faces or hands too close to image edges.`,
+  ];
+  if (subjectCount >= 4 && aspectRatio === "2:3") {
+    lines.push(
+      "Portrait 2:3 group arrangement: arrange subjects in two staggered rows (taller adults in the back row, children, pets, or seated subjects in the front row) so every face stays large, unobstructed, and evenly lit without edge squeezing.",
+    );
+  }
+  lines.push(
     `Lens feel: ${renderLensStyle(mode.lensStyle)}`,
-    "Lighting discipline: preserve readable skin tones and facial detail under all lighting conditions.",
+    "Lighting discipline: preserve readable skin tones and facial detail.",
     `Scene pressure: ${renderScenePressure(scenePressure)}`,
-  ].join("\n");
+  );
+  return lines.join("\n");
 }
 
 function renderFocusPriority(mode: CompositionMode): string {
@@ -832,9 +893,11 @@ function renderScenePressure(pressure: ScenePressure): string {
   return "low-density scene, allow relaxed spacing and clean silhouettes.";
 }
 
-function renderPoseLogic(poseStyle: string): string {
+function renderPoseLogic(poseStyle: string, subjectCount = 0): string {
   if (/\bwalk|walking|mid-stride|action|candid|gesture|moving\b/iu.test(poseStyle)) {
-    return "natural alternating posture, readable hands, clean limb separation, restrained motion blur.";
+    return subjectCount >= 3
+      ? "natural alternating posture, readable hands, clean limb separation, crisp sharp faces."
+      : "natural alternating posture, readable hands, clean limb separation, restrained motion blur.";
   }
   if (/\bseated|leaning|anchored|clustered\b/iu.test(poseStyle)) {
     return "relaxed hands, stable shoulders, no tangled arms, no hidden faces.";
@@ -855,29 +918,27 @@ function renderLensStyle(lensStyle: string): string {
   return "natural editorial perspective, realistic proportions, no stretched edge anatomy.";
 }
 
-function getExpressionDirection(text: string, mode: CompositionMode): string {
-  const metadata = `expressionFlexibility=${mode.expressionFlexibility}; expressionIntensity=${mode.expressionIntensity}.`;
-
+function getExpressionDirection(text: string): string {
   if (/\b(crosswalk|zebra|street-crossing|1960s|music-magazine)\b/iu.test(text)) {
-    return `${metadata} Expressions should emotionally match the cinematic scene, mood, lighting, and atmosphere rather than copying the expressions from the source photos. Calm confident expressions, natural and unforced.`;
+    return "Calm confident expressions, natural and unforced.";
   }
   if (
     SPACE_SCENE_PATTERN.test(text) ||
     /\b(galactic|starship|hangar|adventure|guardian)\b/iu.test(text)
   ) {
-    return `${metadata} Expressions should emotionally match the cinematic scene, mood, lighting, and atmosphere rather than copying the expressions from the source photos. Subtle awe and adventurous curiosity without exaggerated acting.`;
+    return "Subtle awe and adventurous curiosity without exaggerated acting.";
   }
   if (/\b(runway|fashion|editorial|office|luxury|stage|concert)\b/iu.test(text)) {
-    return `${metadata} Expressions should emotionally match the cinematic scene, mood, lighting, and atmosphere rather than copying the expressions from the source photos. Restrained editorial confidence with composed expressions.`;
+    return "Restrained editorial confidence with composed expressions.";
   }
   if (/\b(noughties|throwback|mall|sticker|flash|y2k|party|ball-pit)\b/iu.test(text)) {
-    return `${metadata} Expressions should emotionally match the cinematic scene, mood, lighting, and atmosphere rather than copying the expressions from the source photos. Natural playful smiles and candid warmth.`;
+    return "Natural playful smiles and candid warmth.";
   }
   if (/\b(royal|palace|court|ceremonial)\b/iu.test(text)) {
-    return `${metadata} Expressions should emotionally match the cinematic scene, mood, lighting, and atmosphere rather than copying the expressions from the source photos. Dignified calm expressions with gentle warmth.`;
+    return "Dignified calm expressions with gentle warmth.";
   }
   if (/\b(card|christmas|holiday|birthday|mother|father|newborn|graduation)\b/iu.test(text)) {
-    return `${metadata} Expressions should emotionally match the cinematic scene, mood, lighting, and atmosphere rather than copying the expressions from the source photos. Warm approachable expressions suited to a keepsake card.`;
+    return "Warm approachable expressions suited to a keepsake card.";
   }
-  return `${metadata} Expressions should emotionally match the cinematic scene, mood, lighting, and atmosphere rather than copying the expressions from the source photos. Relaxed warm expressions that fit the shot direction and setting.`;
+  return "Relaxed warm expressions that fit the shot direction and setting.";
 }

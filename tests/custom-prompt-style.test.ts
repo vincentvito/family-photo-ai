@@ -159,9 +159,11 @@ test("preset predictions keep their established per-slot composition behavior", 
     variationPrompts: getThemeVariationPrompts(theme.id, theme.category),
   });
 
+  assert.equal(prompt.indexOf("Identity lock:"), 0);
   assert.match(prompt, /Variant composition mode:/);
   assert.match(prompt, /Lens feel:/);
   assert.match(prompt, /subjects occupy roughly/);
-  assert.match(prompt, /Expression override:/);
+  assert.match(prompt, /Natural expressions:/);
+  assert.doesNotMatch(prompt, /Expression override:/);
   assert.doesNotMatch(prompt, /Custom scene variation/);
 });

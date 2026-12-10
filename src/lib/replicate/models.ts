@@ -5,11 +5,11 @@ import type { AspectRatio } from "@/lib/providers/types";
  * value here and the change propagates to generation, refinement, and upscale.
  */
 export const MODELS = {
-  /** Black Forest Labs FLUX 3 Image, configured for 1K admin tests. */
+  /** Black Forest Labs FLUX 3 Image, configured for 2K resolution. */
   flux3Image: "black-forest-labs/flux-3-image",
   /** Google Nano Banana 2 - used for both initial generation and refinement. */
   nanoBanana: "google/nano-banana-2",
-  /** Google Nano Banana 3, configured for 1K admin tests. */
+  /** Google Nano Banana 3, configured for 2K resolution. */
   nanoBanana3: "google/nano-banana-3",
   /** Google Nano Banana Pro - higher-resolution image generation/editing model. */
   nanoBananaPro: "google/nano-banana-pro",
@@ -72,19 +72,19 @@ export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
   "nano-banana-3": {
     id: "nano-banana-3",
     slug: MODELS.nanoBanana3,
-    label: "Nano Banana 3 · 1K",
+    label: "Nano Banana 3 · 2K",
     priceUsd: 0.0336,
     priceLabel: "$0.0336 / image",
-    tierLabel: "1K resolution",
+    tierLabel: "2K resolution",
     supportedAspectRatios: SUPPORTED_ASPECTS,
   },
   "flux-3-image": {
     id: "flux-3-image",
     slug: MODELS.flux3Image,
-    label: "FLUX 3 Image · 1K",
+    label: "FLUX 3 Image · 2K",
     priceUsd: 0.048,
     priceLabel: "$0.048 / image",
-    tierLabel: "1K resolution",
+    tierLabel: "2K resolution",
     supportedAspectRatios: SUPPORTED_ASPECTS,
   },
   "openai-sunburst-medium": {
@@ -95,9 +95,9 @@ export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
     label: "Sunburst · OpenAI direct",
     priceUsd: null,
     priceLabel: OPENAI_OUTPUT_PRICE_LABEL,
-    tierLabel: "Medium quality",
+    tierLabel: "High quality",
     supportedAspectRatios: SUPPORTED_ASPECTS,
-    gptImageQuality: "medium",
+    gptImageQuality: "high",
   },
   "openai-flare-medium": {
     id: "openai-flare-medium",
@@ -107,9 +107,9 @@ export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
     label: "Flare · OpenAI direct",
     priceUsd: null,
     priceLabel: OPENAI_OUTPUT_PRICE_LABEL,
-    tierLabel: "Medium quality",
+    tierLabel: "High quality",
     supportedAspectRatios: SUPPORTED_ASPECTS,
-    gptImageQuality: "medium",
+    gptImageQuality: "high",
   },
   "gpt-image-2.5-sunburst": {
     id: "gpt-image-2.5-sunburst",
@@ -137,7 +137,7 @@ export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
     label: "Nano Banana 2",
     priceUsd: 0.067,
     priceLabel: "$0.067 / image",
-    tierLabel: "1K resolution",
+    tierLabel: "2K resolution",
     supportedAspectRatios: SUPPORTED_ASPECTS,
   },
   "nano-banana-pro": {
@@ -155,9 +155,9 @@ export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
     label: "GPT Image 2",
     priceUsd: 0.047,
     priceLabel: "$0.047 / image",
-    tierLabel: "Medium quality",
+    tierLabel: "High quality",
     supportedAspectRatios: SUPPORTED_ASPECTS,
-    gptImageQuality: "medium",
+    gptImageQuality: "high",
   },
   "gpt-image-2-high": {
     id: "gpt-image-2-high",

@@ -7,9 +7,29 @@ import type { Photo } from "@/../db/schema";
 import type { RosterPerson } from "@/lib/roster-queries";
 import FaceCropDialog from "./FaceCropDialog";
 import ReferencePhotoGuide from "./ReferencePhotoGuide";
+import { ROSTER_NOTES_MAX_LENGTH } from "@/lib/roster-constants";
+import { ROSTER_NOTES_TOO_LONG_MESSAGE } from "@/lib/roster-validation";
 import { uploadRosterPhoto } from "@/lib/upload-client";
 
 type Role = "adult" | "child" | "pet";
+
+const NOTES_COPY: Record<Role, { label: string; placeholder: string; helper: string }> = {
+  adult: {
+    label: "Age & distinctive features",
+    placeholder: "e.g. mid-30s, round glasses, short beard",
+    helper: "Helps keep age and key details consistent in group photos.",
+  },
+  child: {
+    label: "Age & distinctive features",
+    placeholder: "e.g. 2-year-old toddler, curly brown hair",
+    helper: "Helps preserve exact age and size so kids aren't aged up.",
+  },
+  pet: {
+    label: "Species & breed",
+    placeholder: "e.g. golden retriever, white chest patch",
+    helper: "Helps keep breed, coat color, and size accurate.",
+  },
+};
 
 export default function EditPersonDialog({
   person,
@@ -26,6 +46,7 @@ export default function EditPersonDialog({
 }) {
   const [name, setName] = useState(person.name);
   const [role, setRole] = useState<Role>(person.role as Role);
+  const [notes, setNotes] = useState(person.notes ?? "");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -76,6 +97,10 @@ export default function EditPersonDialog({
       setError("Please add a name.");
       return;
     }
+    if (notes.trim().length > ROSTER_NOTES_MAX_LENGTH) {
+      setError(ROSTER_NOTES_TOO_LONG_MESSAGE);
+      return;
+    }
     start(async () => {
       try {
         const patch = await fetch(`/api/roster/people/${person.id}`, {
@@ -84,11 +109,12 @@ export default function EditPersonDialog({
           body: JSON.stringify({
             name: name.trim(),
             role,
+            notes: notes.trim() || null,
           }),
         });
         if (!patch.ok) {
           const body = await patch.json().catch(() => ({}));
-          throw new Error(body.error || `HTTP ${patch.status}`);
+          throw new Error(body.error || "Could not save changes. Please try again.");
         }
 
         if (photoFile) {
@@ -98,7 +124,9 @@ export default function EditPersonDialog({
         onChanged?.();
         onClose();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong.");
+        setError(
+          e instanceof Error && e.message ? e.message : "Could not save changes. Please try again.",
+        );
       }
     });
   };
@@ -161,9 +189,10 @@ export default function EditPersonDialog({
                 <input
                   autoFocus
                   value={name}
+                  disabled={pending}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && submit()}
-                  className="serif mt-2 w-full rounded-[var(--radius-md)] border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-4 py-3 text-2xl outline-none transition-all focus:border-[color:var(--color-coral)] focus:bg-[color:var(--color-bg-elevated)] focus:shadow-[var(--shadow-ring-coral)]"
+                  className="serif mt-2 w-full rounded-[var(--radius-md)] border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-4 py-3 text-2xl outline-none transition-all focus:border-[color:var(--color-coral)] focus:bg-[color:var(--color-bg-elevated)] focus:shadow-[var(--shadow-ring-coral)] disabled:opacity-50"
                 />
               </div>
 
@@ -176,8 +205,9 @@ export default function EditPersonDialog({
                     <button
                       key={r}
                       type="button"
+                      disabled={pending}
                       onClick={() => setRole(r)}
-                      className={`spring-press rounded-full px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-all ${
+                      className={`spring-press rounded-full px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-all disabled:opacity-50 ${
                         role === r
                           ? "bg-[color:var(--color-ink)] text-[color:var(--color-bg)] shadow-[var(--shadow-sm)]"
                           : "bg-[color:var(--color-bg)] text-[color:var(--color-ink-muted)] border border-[color:var(--color-line-strong)] hover:border-[color:var(--color-ink)] hover:text-[color:var(--color-ink)]"
@@ -187,6 +217,49 @@ export default function EditPersonDialog({
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <label
+                    htmlFor="edit-person-notes"
+                    className="small-caps text-[color:var(--color-ink-muted)]"
+                  >
+                    {NOTES_COPY[role].label}{" "}
+                    <span className="opacity-60 normal-case tracking-normal text-[0.7rem]">
+                      (optional)
+                    </span>
+                  </label>
+                  {notes.length > 0 && (
+                    <span
+                      className={`text-xs ${
+                        notes.length >= 110
+                          ? "text-[color:var(--color-coral-deep)]"
+                          : "text-[color:var(--color-ink-faint)]"
+                      }`}
+                    >
+                      {notes.length}/{ROSTER_NOTES_MAX_LENGTH}
+                    </span>
+                  )}
+                </div>
+                <input
+                  id="edit-person-notes"
+                  type="text"
+                  value={notes}
+                  maxLength={ROSTER_NOTES_MAX_LENGTH}
+                  disabled={pending}
+                  aria-describedby="edit-person-notes-help"
+                  onChange={(e) => setNotes(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && submit()}
+                  placeholder={NOTES_COPY[role].placeholder}
+                  className="mt-2 w-full rounded-[var(--radius-md)] border border-[color:var(--color-line-strong)] bg-[color:var(--color-bg)] px-4 py-2 text-sm text-[color:var(--color-ink)] placeholder:text-[color:var(--color-ink-faint)] outline-none transition-all focus:border-[color:var(--color-coral)] focus:bg-[color:var(--color-bg-elevated)] focus:shadow-[var(--shadow-ring-coral)] disabled:opacity-50"
+                />
+                <p
+                  id="edit-person-notes-help"
+                  className="mt-1 text-xs text-[color:var(--color-ink-muted)]"
+                >
+                  {NOTES_COPY[role].helper}
+                </p>
               </div>
 
               <div>
@@ -302,7 +375,14 @@ export default function EditPersonDialog({
                 </div>
               </div>
 
-              {error && <p className="text-sm text-[color:var(--color-coral-deep)]">{error}</p>}
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-[var(--radius-md)] border border-[color:var(--color-coral-soft)] bg-[color:var(--color-bg-tinted-coral)] px-4 py-3 text-sm text-[color:var(--color-coral-deep)]"
+                >
+                  {error}
+                </p>
+              )}
             </div>
 
             <div className="mt-8 flex items-center justify-end gap-3">

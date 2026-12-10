@@ -47,6 +47,8 @@ export type RefineArgs = {
   instruction: string;
   themeBlurb: string;
   aspectRatio: AspectRatio;
+  subjects?: Subject[];
+  locationReferencePath?: string | null;
 };
 
 export type RefineResult = GenerateResult;

@@ -3,22 +3,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  CROP_ASPECT_RATIO,
+  DEFAULT_CROP_ZOOM,
+  MAX_CROP_ZOOM,
+  MIN_CROP_ZOOM,
+  OUTPUT_HEIGHT,
+  OUTPUT_WIDTH,
+  assessReferenceResolution,
+  clampCropPan,
+  computeCropMetrics,
+  computeCropSourceRect,
+  type CropPoint,
+  type NaturalSize,
+  type StageSize,
+} from "@/lib/reference-crop";
 
-const OUTPUT_WIDTH = 1024;
-const OUTPUT_HEIGHT = 1280;
-const CROP_ASPECT_RATIO = OUTPUT_WIDTH / OUTPUT_HEIGHT;
-const MIN_ZOOM = 0.82;
-const MAX_ZOOM = 3;
 const CROP_GRID_CELLS = Array.from({ length: 9 }, (_, index) => index);
-
-type Point = { x: number; y: number };
-type NaturalSize = { width: number; height: number };
-type StageSize = { width: number; height: number };
+const PREVIEW_DECODE_ERROR =
+  "This image cannot be previewed here. Choose a JPEG, PNG, WebP, or HEIC photo, or upload it as-is.";
 
 export default function FaceCropDialog({
   file,
   open,
   busy = false,
+  allowUseOriginal = true,
+  subjectRole = "adult",
   onCancel,
   onUseOriginal,
   onCrop,
@@ -26,18 +36,20 @@ export default function FaceCropDialog({
   file: File;
   open: boolean;
   busy?: boolean;
+  allowUseOriginal?: boolean;
+  subjectRole?: "adult" | "child" | "pet";
   onCancel: () => void;
-  onUseOriginal: (file: File) => void;
+  onUseOriginal?: (file: File) => void;
   onCrop: (file: File) => void;
 }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
-  const dragRef = useRef<{ pointerId: number; start: Point; pan: Point } | null>(null);
+  const dragRef = useRef<{ pointerId: number; start: CropPoint; pan: CropPoint } | null>(null);
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [imageSize, setImageSize] = useState<NaturalSize | null>(null);
   const [stageSize, setStageSize] = useState<StageSize>({ width: 320, height: 400 });
-  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1.08);
+  const [pan, setPan] = useState<CropPoint>({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(DEFAULT_CROP_ZOOM);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,7 +74,7 @@ export default function FaceCropDialog({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setImageSize(null);
     setPan({ x: 0, y: 0 });
-    setZoom(1.08);
+    setZoom(DEFAULT_CROP_ZOOM);
     setError(null);
   }, [file]);
 
@@ -85,34 +97,32 @@ export default function FaceCropDialog({
     return () => observer.disconnect();
   }, [open]);
 
-  const metrics = useMemo(() => {
-    if (!imageSize) return null;
-    const baseScale = Math.max(
-      stageSize.width / imageSize.width,
-      stageSize.height / imageSize.height,
-    );
-    const scale = baseScale * zoom;
-    const width = imageSize.width * scale;
-    const height = imageSize.height * scale;
-    const baseX = (stageSize.width - width) / 2;
-    const baseY = (stageSize.height - height) / 2;
-    return { scale, width, height, baseX, baseY };
-  }, [imageSize, stageSize, zoom]);
+  const metrics = useMemo(
+    () => (imageSize ? computeCropMetrics(imageSize, stageSize, zoom) : null),
+    [imageSize, stageSize, zoom],
+  );
+
+  const cropRect = useMemo(
+    () => (imageSize && metrics ? computeCropSourceRect(imageSize, stageSize, metrics, pan) : null),
+    [imageSize, stageSize, metrics, pan],
+  );
+
+  const cropResolution = useMemo(
+    () =>
+      cropRect ? assessReferenceResolution(cropRect.sourceWidth, cropRect.sourceHeight) : null,
+    [cropRect],
+  );
+
+  const naturalResolution = useMemo(
+    () => (imageSize ? assessReferenceResolution(imageSize.width, imageSize.height) : null),
+    [imageSize],
+  );
+
+  const isTooSmall =
+    naturalResolution?.status === "too-small" || cropResolution?.status === "too-small";
 
   const clampPan = useCallback(
-    (next: Point) => {
-      if (!metrics) return next;
-      const minX =
-        metrics.width >= stageSize.width ? stageSize.width - metrics.width - metrics.baseX : 0;
-      const maxX = metrics.width >= stageSize.width ? -metrics.baseX : 0;
-      const minY =
-        metrics.height >= stageSize.height ? stageSize.height - metrics.height - metrics.baseY : 0;
-      const maxY = metrics.height >= stageSize.height ? -metrics.baseY : 0;
-      return {
-        x: Math.min(maxX, Math.max(minX, next.x)),
-        y: Math.min(maxY, Math.max(minY, next.y)),
-      };
-    },
+    (next: CropPoint) => (metrics ? clampCropPan(next, metrics, stageSize) : next),
     [metrics, stageSize],
   );
 
@@ -127,12 +137,13 @@ export default function FaceCropDialog({
 
   if (typeof document === "undefined") return null;
 
-  const boundedPan = metrics ? clampPan(pan) : pan;
-  const imageX = metrics ? metrics.baseX + boundedPan.x : 0;
-  const imageY = metrics ? metrics.baseY + boundedPan.y : 0;
+  const boundedPan = cropRect ? cropRect.clampedPan : pan;
+  const imageX = cropRect ? cropRect.imageX : 0;
+  const imageY = cropRect ? cropRect.imageY : 0;
 
   const finishCrop = () => {
-    if (!file || !imageSize || !metrics || !imageRef.current) return;
+    if (!file || !imageSize || !metrics || !cropRect || !imageRef.current) return;
+    if (cropResolution?.status === "too-small" || naturalResolution?.status === "too-small") return;
 
     const canvas = document.createElement("canvas");
     canvas.width = OUTPUT_WIDTH;
@@ -143,47 +154,26 @@ export default function FaceCropDialog({
       return;
     }
 
-    const visibleStageX = Math.max(0, imageX);
-    const visibleStageY = Math.max(0, imageY);
-    const sourceX = Math.max(0, -imageX / metrics.scale);
-    const sourceY = Math.max(0, -imageY / metrics.scale);
-    const sourceWidth = Math.min(
-      (stageSize.width - visibleStageX) / metrics.scale,
-      imageSize.width - sourceX,
-    );
-    const sourceHeight = Math.min(
-      (stageSize.height - visibleStageY) / metrics.scale,
-      imageSize.height - sourceY,
-    );
-    const outputScaleX = OUTPUT_WIDTH / stageSize.width;
-    const outputScaleY = OUTPUT_HEIGHT / stageSize.height;
-
-    ctx.fillStyle = "#fbf8f3";
-    ctx.fillRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
     ctx.drawImage(
       imageRef.current,
-      sourceX,
-      sourceY,
-      sourceWidth,
-      sourceHeight,
-      visibleStageX * outputScaleX,
-      visibleStageY * outputScaleY,
-      sourceWidth * metrics.scale * outputScaleX,
-      sourceHeight * metrics.scale * outputScaleY,
+      cropRect.sourceX,
+      cropRect.sourceY,
+      cropRect.sourceWidth,
+      cropRect.sourceHeight,
+      0,
+      0,
+      OUTPUT_WIDTH,
+      OUTPUT_HEIGHT,
     );
 
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          setError("Could not prepare the crop.");
-          return;
-        }
-        const croppedName = file.name.replace(/\.[^.]+$/, "") || "reference-photo";
-        onCrop(new File([blob], `${croppedName}-reference-crop.jpg`, { type: "image/jpeg" }));
-      },
-      "image/jpeg",
-      0.92,
-    );
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setError("Could not prepare the crop.");
+        return;
+      }
+      const croppedName = file.name.replace(/\.[^.]+$/, "") || "reference-photo";
+      onCrop(new File([blob], `${croppedName}-reference-crop.png`, { type: "image/png" }));
+    }, "image/png");
   };
 
   const body = (
@@ -255,11 +245,7 @@ export default function FaceCropDialog({
                       setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
                       setError(null);
                     }}
-                    onError={() =>
-                      setError(
-                        "This image cannot be previewed here. You can still upload it as-is.",
-                      )
-                    }
+                    onError={() => setError(PREVIEW_DECODE_ERROR)}
                     className="absolute left-0 top-0 max-w-none select-none"
                     style={
                       metrics
@@ -275,12 +261,41 @@ export default function FaceCropDialog({
                 <div className="pointer-events-none absolute inset-0 border-[3px] border-white/95 shadow-[inset_0_0_0_999px_rgba(31,26,36,0.2)]" />
                 <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
                   {CROP_GRID_CELLS.map((index) => (
-                    <span key={index} className="border border-white/22" />
+                    <span key={index} className="border border-white/15" />
                   ))}
                 </div>
+                {subjectRole !== "pet" && (
+                  <svg
+                    viewBox="0 0 400 500"
+                    aria-hidden="true"
+                    data-testid="head-shoulders-guide"
+                    className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_1px_2px_rgba(31,26,36,0.65)]"
+                  >
+                    <ellipse
+                      cx="200"
+                      cy="185"
+                      rx="96"
+                      ry="120"
+                      fill="none"
+                      stroke="rgba(255, 255, 255, 0.58)"
+                      strokeWidth="2.5"
+                      strokeDasharray="8 6"
+                    />
+                    <path
+                      d="M 56 460 C 56 356 114 318 200 318 C 286 318 344 356 344 460"
+                      fill="none"
+                      stroke="rgba(255, 255, 255, 0.58)"
+                      strokeWidth="2.5"
+                      strokeDasharray="8 6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
               </div>
               <p className="mx-auto mt-3 max-w-[26rem] text-center text-[0.72rem] font-medium leading-snug text-white/72 sm:max-w-[32rem] sm:text-xs">
-                Drag to center the person. Leave shoulders visible when you can.
+                {subjectRole === "pet"
+                  ? "Drag and zoom so your pet's face is centered and clear."
+                  : "Center the face clearly in the frame — tight close-ups are great as-is."}
               </p>
             </div>
 
@@ -302,8 +317,8 @@ export default function FaceCropDialog({
                   type="button"
                   onClick={onCancel}
                   disabled={busy}
-                  aria-label="Close crop tool"
-                  className="spring-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[color:var(--color-ink-muted)] hover:bg-[color:var(--color-line)] hover:text-[color:var(--color-ink)] disabled:opacity-50"
+                  aria-label="Close dialog"
+                  className="spring-press inline-flex h-8 w-8 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[color:var(--color-ink-muted)] hover:bg-[color:var(--color-line)] hover:text-[color:var(--color-ink)] disabled:opacity-50 sm:min-h-0 sm:min-w-0"
                 >
                   <CloseIcon />
                 </button>
@@ -324,8 +339,8 @@ export default function FaceCropDialog({
                 <input
                   id="face-crop-zoom"
                   type="range"
-                  min={MIN_ZOOM}
-                  max={MAX_ZOOM}
+                  min={MIN_CROP_ZOOM}
+                  max={MAX_CROP_ZOOM}
                   step={0.01}
                   value={zoom}
                   disabled={!metrics || busy}
@@ -334,36 +349,59 @@ export default function FaceCropDialog({
                 />
               </div>
 
-              {error && (
-                <p className="mt-5 rounded-[var(--radius-md)] border border-[color:var(--color-coral-soft)] bg-[color:var(--color-bg-tinted-coral)] p-3 text-sm text-[color:var(--color-coral-deep)]">
+              {isTooSmall ? (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-[var(--radius-md)] border border-[color:var(--color-coral-soft)] bg-[color:var(--color-bg-tinted-coral)] p-3 text-sm text-[color:var(--color-coral-deep)]"
+                >
+                  Photo is too small (minimum 256×256px). Zoom out or choose a higher-resolution
+                  photo.
+                </p>
+              ) : cropResolution?.status === "low-res" ? (
+                <p
+                  role="status"
+                  className="mt-4 rounded-[var(--radius-md)] border border-[#fae7b7] bg-[color:var(--color-bg-tinted-butter)] p-3 text-sm text-[#6b4f12]"
+                >
+                  This crop is low resolution ({cropResolution.width}×{cropResolution.height}px).
+                  Zoom out or choose a sharper photo for clearer likeness.
+                </p>
+              ) : null}
+
+              {error ? (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-[var(--radius-md)] border border-[color:var(--color-coral-soft)] bg-[color:var(--color-bg-tinted-coral)] p-3 text-sm text-[color:var(--color-coral-deep)]"
+                >
                   {error}
                 </p>
-              )}
-              {!sourceUrl && (
-                <p className="mt-5 rounded-[var(--radius-md)] border border-[color:var(--color-coral-soft)] bg-[color:var(--color-bg-tinted-coral)] p-3 text-sm text-[color:var(--color-coral-deep)]">
-                  This image cannot be previewed here. You can still upload it as-is.
+              ) : !sourceUrl ? (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-[var(--radius-md)] border border-[color:var(--color-coral-soft)] bg-[color:var(--color-bg-tinted-coral)] p-3 text-sm text-[color:var(--color-coral-deep)]"
+                >
+                  {PREVIEW_DECODE_ERROR}
                 </p>
-              )}
+              ) : null}
 
               <div className="sticky bottom-0 z-10 mt-4 bg-[color:var(--color-bg-elevated)] pt-2 pb-[env(safe-area-inset-bottom)] sm:mt-auto sm:pt-6">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={finishCrop}
-                    disabled={!metrics || busy}
-                    className="btn btn-ghost btn-sm"
-                  >
-                    {busy ? "Processing..." : "Use crop"}
-                  </button>
+                <button
+                  type="button"
+                  onClick={finishCrop}
+                  disabled={!metrics || busy || isTooSmall}
+                  className="btn btn-coral w-full"
+                >
+                  {busy ? "Processing..." : "Use crop"}
+                </button>
+                {allowUseOriginal && onUseOriginal && (
                   <button
                     type="button"
                     onClick={() => onUseOriginal(file)}
-                    disabled={busy}
-                    className="btn btn-ghost btn-sm"
+                    disabled={busy || naturalResolution?.status === "too-small"}
+                    className="btn btn-ghost btn-sm mt-2 w-full"
                   >
                     Use full photo
                   </button>
-                </div>
+                )}
                 <button
                   type="button"
                   onClick={onCancel}

@@ -157,12 +157,14 @@ export const THEMES: Theme[] = [
     spec: {
       assetType:
         "A 1:1 square vintage instant-film snapshot with a distinctive thick white paper border on the bottom",
+      scene:
+        "a cozy wood-paneled living room or sunlit home corner with warm nostalgic analog character",
       camera:
         "SX-70 Polaroid camera, fixed normal lens at arm's length, straight-on composition, gentle lens imperfections and corner falloff",
       lighting:
-        "on-camera bulb flash, hotspot on faces, rolled-off shadows behind, slight motion blur on one subject",
+        "warm on-camera bulb flash with gentle balanced highlight roll-off on faces, rolled-off shadows behind, and sharp crisp facial detail",
       style:
-        "SX-70 integral instant film, soft focus, milky contrast, warm yellow-green cast from aged chemistry, visible white-on-bottom paper border, minor handling scuffs",
+        "SX-70 integral instant film, gentle vintage film softness around the background edges while keeping every face crisp and recognizable, milky contrast, warm yellow-green cast from aged chemistry, visible white-on-bottom paper border, minor handling scuffs",
     },
   },
   {
@@ -258,9 +260,9 @@ export const THEMES: Theme[] = [
       camera:
         "Leica Monochrom with a 35mm Summilux f/1.4, three-quarter composition, low-key shadows dominating two thirds of the frame",
       lighting:
-        "single hard-cut key from a window behind the venetian blind, sharp slatted shadow pattern across faces and wall, no fill, deep silver blacks",
+        "single hard-cut key from a window behind the venetian blind casting slatted venetian-blind shadows across the background wall, with clean controlled fill keeping every face clearly lit and recognizable, deep silver blacks",
       style:
-        "Ilford HP5 Plus 400 pushed to 800, heavy silver-gelatin grain, crushed blacks, specular highlights on silk, classic noir tonal range",
+        "Ilford HP5 Plus 400 pushed to 800, classic silver-gelatin film grain, deep shadow accents behind clearly lit faces, specular highlights on silk, classic noir tonal range",
     },
   },
   {
@@ -472,6 +474,8 @@ export const THEMES: Theme[] = [
     supportsPets: true,
     spec: {
       assetType: "A 3:2 joyful early-fall documentary photograph",
+      scene:
+        "rows of autumn apple trees in a sunlit orchard, flannel layers, and wooden harvest baskets filled with fresh apples",
       camera:
         "Nikon Z8 with a 50mm f/1.8 lens, low eye-level composition down the orchard row, subjects on the right third with apples framing the foreground",
       lighting:
@@ -491,6 +495,8 @@ export const THEMES: Theme[] = [
     supportsPets: true,
     spec: {
       assetType: "A 3:2 warm summer-evening documentary photograph",
+      scene:
+        "a long weathered wooden dock over calm warm lake water at golden afternoon with quiet pine shoreline and summer ease",
       camera:
         "Contax 645 medium format with 80mm f/2, low eye-level framing along the length of the dock, horizon on the lower third",
       lighting:
@@ -535,9 +541,9 @@ export const THEMES: Theme[] = [
       camera:
         "Kodak Funsaver disposable camera, fixed 32mm plastic lens at f/9, on-camera bulb flash, arm's-length framing",
       lighting:
-        "harsh on-camera flash, hot center hotspot on the nearest faces, rapid falloff into the background, slight red-eye on subjects looking at lens",
+        "direct on-camera flash balanced for even readable skin tones, rapid falloff into the background, natural clear eyes",
       style:
-        "low-ISO drugstore-developed 35mm color print, soft focus, slight motion blur, Y2K-era warm-magenta cast, visible date stamp in the lower-right corner reading a 2003 timestamp",
+        "low-ISO drugstore-developed 35mm color print, nostalgic 35mm film grain with crisp recognizable faces, Y2K-era warm-magenta cast, visible date stamp in the lower-right corner reading a 2003 timestamp",
     },
   },
   {
@@ -618,7 +624,7 @@ export const THEMES: Theme[] = [
       lighting:
         "hard white follow-spot from above, cool moonlit stage-floor reflections, rim lights through cinematic smoke, deep high-contrast shadows with readable faces",
       style:
-        "King of Pop Stage Portrait vibe, IP-safe 1980s pop superstar stage energy, no celebrity likeness, no names, no logos, no text, no watermark; one selected adult may wear a vivid red military-style performance jacket with gold accents, black cropped pants, bright white socks and black loafers; another selected cast member may wear a black fedora-inspired hat; children wear coordinated sparkling black-and-white stage outfits; premium editorial quality",
+        "King of Pop Stage Portrait vibe, IP-safe 1980s pop superstar stage energy, no celebrity likeness, no names; coordinated 1980s pop-stage tailoring including vivid red-and-gold performance jackets and sparkling black-and-white stage outfits scaled naturally to each subject, coordinated stage accessories kept completely clear of eyes and faces; premium editorial quality",
     },
   },
   {
@@ -712,7 +718,7 @@ export const THEMES: Theme[] = [
       lighting:
         "glossy studio key light with crisp cheek highlights, soft fill, subtle rim on tailored silhouettes, reflective floor accents and controlled shadows",
       style:
-        "luxury fashion editorial photography, ivory, charcoal, camel and glossy black palette, sharp tailoring, premium magazine retouch, no brand logos, no movie-character styling",
+        "luxury fashion editorial photography, ivory, charcoal, camel and glossy black palette, sharp tailoring, natural honest skin texture, crisp editorial finish, no movie-character styling",
     },
   },
   {
@@ -836,13 +842,13 @@ export const THEMES: Theme[] = [
     spec: {
       assetType: "A 3:2 high-key summer color-pop studio family portrait",
       scene:
-        "a clean seamless studio with bold color-block panels, glossy beach-ball shapes, simple sunglasses, striped mats and summer props without readable text or brands",
+        "a clean seamless studio with bold color-block panels, glossy beach-ball shapes, colorful beach props, striped mats and summer props without readable text or brands",
       camera:
         "digital medium-format camera with a 50mm lens, straight-on commercial studio framing, graphic spacing with crisp silhouettes and visible hands",
       lighting:
         "large high-key softboxes, polished catchlights, clean contact shadows on the cyclorama floor and saturated color reflections kept off skin tones",
       style:
-        "bright commercial campaign photography, turquoise, cherry red, lemon yellow, white and grass green palette, glossy summer energy, natural facial detail, no logos, no text, no watermark",
+        "bright commercial campaign photography, turquoise, cherry red, lemon yellow, white and grass green palette, glossy summer energy, natural facial detail",
     },
   },
   {
@@ -864,7 +870,7 @@ export const THEMES: Theme[] = [
       lighting:
         "warm painted sunset wash, soft sky glow, gentle rim highlights and cheerful color separation across the scene",
       style:
-        "hand-painted gouache and watercolor postcard texture, sky blue, leaf green, poppy red, butter yellow and warm paper palette, family-safe adventure mood, no franchise characters, no logos, no text, no watermark",
+        "hand-painted gouache and watercolor postcard texture, sky blue, leaf green, poppy red, butter yellow and warm paper palette, family-safe adventure mood, no franchise characters",
     },
   },
   {
@@ -1797,7 +1803,7 @@ export const THEMES: Theme[] = [
       scene:
         "a cozy porch, front steps or generic school-step setting with blank chalkboard-style card props, simple backpacks, tidy entry details and end-of-summer greenery",
       camera:
-        "documentary lifestyle camera with a 45mm lens, eye-level environmental portrait framing, readable faces with porch and step details held in soft focus",
+        "documentary lifestyle camera with a 45mm lens, eye-level environmental portrait framing, readable faces with porch and step details held in gentle background bokeh",
       composition:
         "gentle hand-holding and shoulder-to-shoulder spacing, blank prop areas kept secondary, no readable cards, signs or school identifiers",
       lighting:
@@ -1976,7 +1982,7 @@ export const THEMES: Theme[] = [
       lighting:
         "warm late-afternoon sunshine, clean open shade on faces, sparkling highlights, cheerful high-energy vacation mood",
       style:
-        "crisp commercial lifestyle photography, sky blue, coral, cream and garden-green palette, polished but natural, no logos, no character costumes",
+        "crisp commercial lifestyle photography, sky blue, coral, cream and garden-green palette, polished but natural, no character costumes",
     },
   },
   {
@@ -2363,6 +2369,8 @@ export const THEMES: Theme[] = [
     supportsPets: true,
     spec: {
       assetType: "A 2:3 hand-painted watercolor children's storybook illustration",
+      scene:
+        "a hand-painted watercolor storybook setting with warm paper texture, garden path, cozy cottage and soft botanical washes",
       camera:
         "gentle low-angle storybook framing, family left-of-center, path and cottage drawing the eye to the background",
       lighting:
@@ -2513,7 +2521,7 @@ export const THEMES: Theme[] = [
       composition:
         "the selected family fills the frame as the clear subject, with readable faces, full costume details and enough porch context to establish the night",
       lighting:
-        "hard direct flash on faces and costumes, warm tungsten porch lights behind, deep blue-black evening shadows and small red-eye-era color quirks without obscuring identity",
+        "hard direct flash on faces and costumes, warm tungsten porch lights behind, deep blue-black evening shadows and authentic 1995 color print character with clear natural eyes and unobstructed faces",
       style:
         "authentic mid-1990s consumer color film, modest grain, warm color cast, slight corner falloff, honest skin texture and nostalgic family-album charm",
       safety:
@@ -2565,7 +2573,7 @@ export const THEMES: Theme[] = [
       composition:
         "the selected family remains the clear story across the frame, with dynamic diagonals, visible hands and feet, natural separation and no unrelated crowd taking focus",
       lighting:
-        "cool blue-hour ambient light, warm porch practicals, gentle bounced flash on faces and subtle motion blur limited to hands, feet and flying candy",
+        "cool blue-hour ambient light, warm porch practicals, gentle bounced flash on faces and lively candid energy with crisp sharp faces and playful autumn leaves or confetti in the air",
       style:
         "honest family photojournalism, cinematic but unposed, navy, amber, pumpkin orange and leaf-brown palette, tactile costumes and natural expressions",
       safety:
@@ -2636,7 +2644,7 @@ export const THEMES: Theme[] = [
       scene:
         "a warm living room on Christmas morning with a softly lit evergreen tree, gifts wrapped in plain paper and ribbon, a knit throw on the rug, mugs of cocoa and matching red-and-green plaid pajamas",
       camera:
-        "full-frame camera with a 35mm lens at seated eye level, vertical card framing with readable faces and the tree softly out of focus behind",
+        "full-frame camera with a 35mm lens at seated eye level, vertical card framing with readable faces and the tree softly defocused in background bokeh behind",
       composition:
         "relaxed floor-level grouping on the rug with the tree glow on one side and a calm area of wall or window above reserved for supplied greeting text",
       lighting:
@@ -3293,7 +3301,7 @@ export const THEMES: Theme[] = [
       camera:
         "Contax 645 medium format with 80mm f/2 Zeiss Planar, chest-up composition, deliberate negative space lower-right for a serif greeting and date",
       lighting:
-        "warm low golden-hour sun backlighting the couple, gentle field-bounced fill, soft hair rim, dreamy haze",
+        "warm low golden-hour sun backlighting the subjects, gentle field-bounced fill, soft hair rim, dreamy haze",
       style:
         "Kodak Portra 400 medium format, romantic cream-and-blush editorial palette, fine grain, magazine wedding-editorial polish",
     },
@@ -3352,6 +3360,8 @@ export const THEMES: Theme[] = [
     acceptsCardText: true,
     spec: {
       assetType: "A 2:3 warm Father's-Day-card family portrait",
+      scene:
+        "a sunlit backyard lawn in warm afternoon light with subtle outdoor leisure props and open negative space for the greeting",
       camera:
         "Leica M10 with 35mm Summilux f/1.4, eye-level three-quarter composition, ample negative space upper-left for a serif greeting",
       lighting:

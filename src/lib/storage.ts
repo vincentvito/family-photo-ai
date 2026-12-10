@@ -1,5 +1,5 @@
 import path from "node:path";
-import sharp from "sharp";
+import sharp, { type Metadata } from "sharp";
 import { nanoid } from "nanoid";
 import {
   S3Client,
@@ -12,6 +12,7 @@ import {
   ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { MIN_REFERENCE_DIMENSION, SERVER_TOO_SMALL_ERROR } from "@/lib/reference-crop";
 
 let cachedClient: S3Client | null = null;
 
@@ -58,6 +59,15 @@ async function putObject(key: string, body: Buffer, contentType: string) {
   );
 }
 
+export class ReferenceImageValidationError extends Error {
+  readonly statusCode = 400;
+
+  constructor(message: string) {
+    super(message);
+    this.name = "ReferenceImageValidationError";
+  }
+}
+
 // What sharp formats we'll let through. Anything else (svg, gif, tiff, avif,
 // non-image bytes) is rejected — content-type from the browser is spoofable,
 // so we trust sharp's actual decode to be the source of truth.
@@ -65,7 +75,7 @@ const ALLOWED_DECODED_FORMATS = new Set(["jpeg", "png", "webp", "heif"]);
 
 function assertSupportedFormat(format: string | undefined): void {
   if (!format || !ALLOWED_DECODED_FORMATS.has(format)) {
-    throw new Error(
+    throw new ReferenceImageValidationError(
       `Unsupported image format${format ? `: ${format}` : ""}. Use JPEG, PNG, WebP, or HEIC.`,
     );
   }
@@ -80,30 +90,79 @@ async function streamToBuffer(stream: unknown): Promise<Buffer> {
 }
 
 /**
- * Normalize an uploaded reference photo: strip EXIF, fit inside 2048px long edge,
- * save as JPEG under uploads/<personId>/<uuid>.jpg in R2.
+ * Decode, validate, and normalize a reference photo buffer:
+ * - Verifies decoded format and >= 256×256 oriented resolution
+ * - Bakes EXIF orientation into pixels
+ * - Fits inside 2048px long edge without enlargement
+ * - Converts wide-gamut profiles (e.g. Display P3) to sRGB via 16-bit pipeline
+ * - Strips EXIF and source ICC metadata in a single mozjpeg encode (quality 90)
+ */
+export async function normalizeReferencePhotoBuffer(
+  buffer: Buffer,
+): Promise<{ data: Buffer; width: number; height: number }> {
+  let meta: Metadata;
+  try {
+    meta = await sharp(buffer, { failOn: "none" }).metadata();
+  } catch {
+    throw new ReferenceImageValidationError(
+      "Could not read image file. Use JPEG, PNG, WebP, or HEIC.",
+    );
+  }
+
+  if (!meta.width || !meta.height) {
+    throw new ReferenceImageValidationError(
+      "Could not read image file. Use JPEG, PNG, WebP, or HEIC.",
+    );
+  }
+
+  assertSupportedFormat(meta.format);
+
+  const swapsAxes =
+    meta.orientation === 5 ||
+    meta.orientation === 6 ||
+    meta.orientation === 7 ||
+    meta.orientation === 8;
+  const orientedWidth = swapsAxes ? meta.height : meta.width;
+  const orientedHeight = swapsAxes ? meta.width : meta.height;
+
+  if (orientedWidth < MIN_REFERENCE_DIMENSION || orientedHeight < MIN_REFERENCE_DIMENSION) {
+    throw new ReferenceImageValidationError(SERVER_TOO_SMALL_ERROR);
+  }
+
+  const needsResize = orientedWidth > 2048 || orientedHeight > 2048;
+  let pipeline = sharp(buffer, { failOn: "none" }).rotate();
+  if (needsResize) {
+    pipeline = pipeline.resize({
+      width: 2048,
+      height: 2048,
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+  }
+
+  // Omitting .withMetadata() strips EXIF orientation/GPS tags and source Display P3 ICC profiles.
+  const { data, info } = await pipeline
+    .pipelineColorspace("rgb16")
+    .toColorspace("srgb")
+    .jpeg({ quality: 90, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true });
+
+  return { data, width: info.width, height: info.height };
+}
+
+/**
+ * Normalize an uploaded reference photo: bake EXIF orientation, convert to sRGB,
+ * strip EXIF/ICC metadata, fit inside 2048px long edge, and save as JPEG under
+ * uploads/<personId>/<uuid>.jpg in R2.
  */
 export async function saveReferencePhoto(buffer: Buffer, personId: string): Promise<SavedImage> {
   const fileName = `${nanoid(10)}.jpg`;
   const key = `uploads/${personId}/${fileName}`;
 
-  const img = sharp(buffer, { failOn: "none" }).rotate();
-  const meta = await img.metadata();
-  assertSupportedFormat(meta.format);
-  const needsResize = (meta.width ?? 0) > 2048 || (meta.height ?? 0) > 2048;
-
-  const pipeline = needsResize
-    ? img.resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
-    : img;
-
-  const { data, info } = await pipeline
-    .jpeg({ quality: 88, mozjpeg: true })
-    .withMetadata({ exif: {} })
-    .toBuffer({ resolveWithObject: true });
-
+  const { data, width, height } = await normalizeReferencePhotoBuffer(buffer);
   await putObject(key, data, "image/jpeg");
 
-  return { fileName, relativePath: key, width: info.width, height: info.height };
+  return { fileName, relativePath: key, width, height };
 }
 
 /**

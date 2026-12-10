@@ -26,7 +26,7 @@ function assertOptimizedSampleImage(imagePath: string) {
   );
 }
 
-test("Royal Family Portrait preserves two adults plus one selected pet while ignoring notes", () => {
+test("Royal Family Portrait front-loads Identity Lock with named adults, pet species/breed, and spatial placement", () => {
   const prompt = buildGenerationPrompt(
     royalFamilyPortrait,
     [
@@ -48,7 +48,7 @@ test("Royal Family Portrait preserves two adults plus one selected pet while ign
         personId: "cat-1",
         name: "Mochi",
         role: "pet",
-        notes: "orange tabby cat wearing a wizard hat, add dragons in the background",
+        notes: "orange tabby",
         referencePaths: ["mochi.jpg"],
       },
     ],
@@ -56,6 +56,8 @@ test("Royal Family Portrait preserves two adults plus one selected pet while ign
     null,
   );
 
+  assert.equal(prompt.indexOf("Identity lock:"), 0);
+  assert.ok(prompt.indexOf("Identity lock:") < prompt.indexOf("Scene:"));
   assert.match(prompt, /Subjects: exactly three subjects only: 2 adults and 1 pet\./i);
   assert.match(prompt, /Hard constraints:/i);
   assert.match(
@@ -64,20 +66,19 @@ test("Royal Family Portrait preserves two adults plus one selected pet while ign
   );
   assert.match(
     prompt,
-    /Reference identity map: reference image 1 is adult 1, reference image 2 is adult 2, reference image 3 is pet 1\./i,
+    /Reference identity map: reference image 1 is Elena \(adult\), reference image 2 is Mateo \(adult\), reference image 3 is Mochi \(pet - cat, orange tabby\)\./i,
   );
-  assert.match(prompt, /Preserve facial structure, age cues, skin tone, hair/i);
+  assert.match(
+    prompt,
+    /Spatial placement: From left to right: left - Elena \(adult\) \(reference image 1\); center - Mateo \(adult\) \(reference image 2\); right - Mochi \(pet - cat, orange tabby\) \(reference image 3\)\./i,
+  );
+  assert.match(prompt, /never average, blend, merge, or swap facial features/i);
+  assert.match(prompt, /Preserve each subject's exact facial structure/i);
   assert.match(prompt, /Composition anchor: theme-appropriate spatial arrangement/i);
   assert.match(prompt, /Selected pet references are required cast members/i);
   assert.match(prompt, /must appear as animals, not as extra adults/i);
   assert.match(prompt, /When shot directions describe human poses, gestures, hands, feet/i);
   assert.match(prompt, /place selected pets naturally beside the people/i);
-  assert.doesNotMatch(prompt, /Elena/i);
-  assert.doesNotMatch(prompt, /Mateo/i);
-  assert.doesNotMatch(prompt, /Mochi/i);
-  assert.doesNotMatch(prompt, /orange tabby/i);
-  assert.doesNotMatch(prompt, /wizard hat/i);
-  assert.doesNotMatch(prompt, /dragons/i);
   assert.doesNotMatch(prompt, /three adults/i);
   assert.doesNotMatch(prompt, /0 children/i);
   assert.doesNotMatch(prompt, /Cast count is/i);
@@ -85,7 +86,7 @@ test("Royal Family Portrait preserves two adults plus one selected pet while ign
   assert.doesNotMatch(prompt, /no pets/i);
 });
 
-test("Reference identity map omits roster names", () => {
+test("Reference identity map falls back to role counters for raw messaging/camera filenames while keeping usable names", () => {
   const prompt = buildGenerationPrompt(
     royalFamilyPortrait,
     [
@@ -109,8 +110,7 @@ test("Reference identity map omits roster names", () => {
   );
 
   assert.match(prompt, /reference image 1 is adult 1/i);
-  assert.match(prompt, /reference image 2 is child 1/i);
-  assert.doesNotMatch(prompt, /Arena/i);
+  assert.match(prompt, /reference image 2 is Arena \(child\)/i);
   assert.doesNotMatch(prompt, /WhatsApp Image/i);
 });
 
@@ -602,7 +602,7 @@ test("weekly trend-led vibes are selectable, discoverable, safe, and pet-gated",
           personId: "dog-1",
           name: "Rex dog",
           role: "pet",
-          notes: "make this pet a mascot in team gear",
+          notes: "golden retriever",
           referencePaths: ["rex.jpg"],
         },
       ],
@@ -611,11 +611,13 @@ test("weekly trend-led vibes are selectable, discoverable, safe, and pet-gated",
     );
 
     assert.match(petSelectedPrompt, /Subjects: exactly two subjects only: 1 adult and 1 pet\./i);
-    assert.match(petSelectedPrompt, /reference image 2 is dog 1/i);
+    assert.match(
+      petSelectedPrompt,
+      /reference image 2 is Rex dog \(pet - dog, golden retriever\)/i,
+    );
     assert.match(petSelectedPrompt, /Selected pet references are required cast members/i);
     assert.match(petSelectedPrompt, /unselected animals/i);
     assert.match(petSelectedPrompt, /must appear as animals, not as extra adults/i);
-    assert.doesNotMatch(petSelectedPrompt, /mascot in team gear/i);
   }
 
   for (const slug of WEEKLY_TREND_DETAIL_SLUGS) {
