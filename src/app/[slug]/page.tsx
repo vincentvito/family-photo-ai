@@ -7,7 +7,7 @@ import { STYLES, styleBySlug } from "@/data/styles";
 import { OCCASION_PAGES, occasionPageBySlug, type OccasionPage } from "@/data/occasion-pages";
 import { BIRTHDAY_CARD_SEO_PAGES } from "@/data/birthday-card-pages";
 import { STYLE_PROMPT_EXAMPLES } from "@/data/style-prompt-examples";
-import { getPromptStudioHref } from "@/lib/theme-links";
+import { getPromptStudioHref, getThemeStudioHref } from "@/lib/theme-links";
 import {
   vibeFaqs,
   cardFaqs,
@@ -154,6 +154,7 @@ export default async function SlugPage({ params }: { params: Promise<{ slug: str
 
   const { category, item } = r;
   const promptExamples = STYLE_PROMPT_EXAMPLES[slug] ?? [];
+  const newYearsCard = slug === "new-years-family-cards" ? cardBySlug(slug) : undefined;
   const extraImages = category === "vibe" ? (item as Vibe).extraImages : undefined;
   const isFathersDay = category === "occasion" && item.slug === "fathers-day";
   const isBirthdayCardSeoPage =
@@ -321,7 +322,11 @@ export default async function SlugPage({ params }: { params: Promise<{ slug: str
           sample: crossSample,
         }}
         ctaHref={
-          promptExamples[0] ? getPromptStudioHref(promptExamples[0].prompt) : "/studio/roster"
+          promptExamples[0]
+            ? getPromptStudioHref(promptExamples[0].prompt)
+            : newYearsCard
+              ? getThemeStudioHref({ id: newYearsCard.themeId, category: "card" })
+              : "/studio/roster"
         }
         ctaLabel={
           promptExamples.length > 0
