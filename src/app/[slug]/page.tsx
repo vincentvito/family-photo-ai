@@ -324,7 +324,7 @@ export default async function SlugPage({ params }: { params: Promise<{ slug: str
         ctaHref={
           promptExamples[0]
             ? getPromptStudioHref(promptExamples[0].prompt)
-            : newYearsCard
+            : newYearsCard?.themeId
               ? getThemeStudioHref({ id: newYearsCard.themeId, category: "card" })
               : "/studio/roster"
         }
