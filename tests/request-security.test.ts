@@ -7,6 +7,7 @@ import {
   safeNextPath,
   serializeJsonLd,
 } from "../src/lib/request-security";
+import { localizePath } from "../src/lib/i18n/locales";
 
 test("post-sign-in redirects stay on this site", () => {
   assert.equal(safeNextPath("/studio/gifts"), "/studio/gifts");
@@ -23,6 +24,10 @@ test("post-sign-in redirects stay on this site", () => {
     "/\tevil.example",
     "/\n/evil.example",
     "studio/album",
+    "/de//evil.example",
+    "/en//evil.example/x",
+    "/studio//album",
+    ["/studio/gifts", "/studio/album"],
   ]) {
     assert.equal(safeNextPath(value), "/studio/album", JSON.stringify(value));
   }
@@ -35,6 +40,39 @@ test("post-sign-in redirects stay on this site", () => {
     new URL(safeNextPath("/\\evil.example"), "https://familyshoot.com").origin,
     "https://familyshoot.com",
   );
+});
+
+test("removing a locale prefix cannot produce a protocol-relative path", () => {
+  for (const value of ["/de//evil.example", "/en//evil.example/x", "/de///evil.example"]) {
+    const localized = localizePath(value, "en");
+    assert.equal(localized.startsWith("//"), false, value);
+    assert.equal(new URL(localized, "https://familyshoot.com").origin, "https://familyshoot.com");
+  }
+  assert.equal(localizePath("/de/studio/gifts?x=1", "en"), "/studio/gifts?x=1");
+  assert.equal(
+    safeNextPath("/redeem/AB?to=https://a.example//b"),
+    "/redeem/AB?to=https://a.example//b",
+  );
+});
+
+test("provider and configuration errors are not shown to clients", () => {
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    for (const message of [
+      "Request to https://api.replicate.com/v1/predictions failed with status 422",
+      "REPLICATE_API_TOKEN is not set",
+      "Missing Cloudflare R2 env: CLOUDFLARE_BUCKET_API",
+    ]) {
+      assert.equal(publicErrorMessage(new Error(message), "Try again."), "Try again.", message);
+    }
+    assert.equal(
+      publicErrorMessage(new Error("Choose up to 6 people or pets for one shot."), "Try again."),
+      "Choose up to 6 people or pets for one shot.",
+    );
+  } finally {
+    console.error = originalError;
+  }
 });
 
 test("temporary upload keys must match the signed key shape", () => {

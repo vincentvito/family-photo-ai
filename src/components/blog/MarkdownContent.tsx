@@ -144,7 +144,7 @@ function renderInline(text: string): ReactNode[] {
         nodes.push(linkMatch[1]);
       } else if (linkMatch) {
         nodes.push(
-          <Link key={match.index} href={linkMatch[2]}>
+          <Link key={match.index} href={linkMatch[2].trim()}>
             {linkMatch[1]}
           </Link>,
         );

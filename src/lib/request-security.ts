@@ -3,11 +3,14 @@ import { timingSafeEqual } from "node:crypto";
 /**
  * Accept only same-site absolute paths for post-sign-in redirects. Browsers and
  * the WHATWG URL parser treat a backslash like a forward slash, so "/\\evil.com"
- * resolves to another origin just like "//evil.com" does.
+ * resolves to another origin just like "//evil.com" does. An empty path segment
+ * is refused anywhere in the path, because removing a locale prefix from
+ * "/de//evil.com" would otherwise leave "//evil.com".
  */
-export function safeNextPath(value: string | null | undefined, fallback = "/studio/album") {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return fallback;
+export function safeNextPath(value: unknown, fallback = "/studio/album") {
+  if (typeof value !== "string" || !value.startsWith("/")) return fallback;
   if (/[\\\u0000-\u001f\u007f]/.test(value)) return fallback;
+  if (value.split(/[?#]/, 1)[0].includes("//")) return fallback;
   return value;
 }
 
@@ -22,6 +25,7 @@ export function isOwnedTempUploadKey(key: string, prefix: string, ownerId: strin
 }
 
 const INTERNAL_ERROR_NAMES = new Set([
+  "ApiError",
   "TypeError",
   "RangeError",
   "SyntaxError",
@@ -35,16 +39,27 @@ const INTERNAL_ERROR_NAMES = new Set([
 /**
  * Route handlers show messages thrown by this app to users. Database, storage,
  * runtime, and schema-validation errors carry SQL text, parameters, object keys,
- * or schema details, so those get the generic fallback instead.
+ * or schema details, and provider or configuration errors carry upstream URLs,
+ * response bodies, or environment variable names, so those get the generic
+ * fallback instead. The original error is logged, since the client no longer
+ * sees it.
  */
 export function publicErrorMessage(error: unknown, fallback: string) {
-  if (!(error instanceof Error) || !error.message) return fallback;
-  if (error.cause !== undefined || "$metadata" in error) return fallback;
+  if (isPublicError(error)) return error.message;
+  console.error("[request] internal error hidden from response", error);
+  return fallback;
+}
+
+function isPublicError(error: unknown): error is Error {
+  if (!(error instanceof Error) || !error.message) return false;
+  if (error.cause !== undefined || "$metadata" in error) return false;
   if (INTERNAL_ERROR_NAMES.has(error.name) || INTERNAL_ERROR_NAMES.has(error.constructor.name)) {
-    return fallback;
+    return false;
   }
-  if (/^Failed query|R2 object missing/i.test(error.message)) return fallback;
-  return error.message;
+  if (/^Failed query|R2 object missing/i.test(error.message)) return false;
+  // Upstream URLs and SCREAMING_SNAKE environment variable names.
+  if (/https?:\/\/|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/.test(error.message)) return false;
+  return true;
 }
 
 /** Constant-time check of `Authorization: Bearer <CRON_SECRET>`. */
