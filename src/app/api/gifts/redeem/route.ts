@@ -2,13 +2,11 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth-helpers";
 import { redeemGiftCode } from "@/lib/gift-queries";
+import { isRateLimited } from "@/lib/request-limits";
 
 export const runtime = "nodejs";
 
-const REDEEM_RATE_LIMIT_WINDOW_MS = 60_000;
-const REDEEM_RATE_LIMIT_MAX = 8;
-// Best-effort, single-instance throttle. Use shared KV/Redis for a real Vercel-wide limit.
-const redeemAttempts = new Map<string, number[]>();
+const REDEEMS_PER_MINUTE = 8;
 
 export async function POST(req: Request) {
   const session = await getCurrentSession();
@@ -16,9 +14,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const rateLimitKey = `${session.user.id}:${ip}`;
-  if (isRedeemRateLimited(rateLimitKey)) {
+  // Key on the account only: a forwarded-IP header is client-controlled on some
+  // hosts and would let one account rotate keys to keep guessing codes.
+  if (await isRateLimited(`gift:redeem:${session.user.id}`, REDEEMS_PER_MINUTE)) {
     return NextResponse.json(
       { error: "Too many redeem attempts. Try again soon." },
       { status: 429 },
@@ -42,19 +40,4 @@ export async function POST(req: Request) {
     credits: result.gift.credits,
     code: result.gift.code,
   });
-}
-
-function isRedeemRateLimited(key: string) {
-  const now = Date.now();
-  const recent = (redeemAttempts.get(key) ?? []).filter(
-    (timestamp) => now - timestamp < REDEEM_RATE_LIMIT_WINDOW_MS,
-  );
-  if (recent.length >= REDEEM_RATE_LIMIT_MAX) {
-    redeemAttempts.set(key, recent);
-    return true;
-  }
-
-  recent.push(now);
-  redeemAttempts.set(key, recent);
-  return false;
 }

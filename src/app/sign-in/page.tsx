@@ -6,6 +6,7 @@ import OtpSignInForm from "@/components/auth/OtpSignInForm";
 import { auth } from "@/lib/auth";
 import { getMessages, localizePath } from "@/lib/i18n/locales";
 import { getRequestLocale } from "@/lib/i18n/server";
+import { safeNextPath } from "@/lib/request-security";
 
 export default async function SignInPage({
   searchParams,
@@ -18,7 +19,7 @@ export default async function SignInPage({
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-  const nextPath = getSafeNextPath(params?.next);
+  const nextPath = safeNextPath(params?.next);
   if (session) redirect(localizePath(nextPath, locale));
 
   const frames = [
@@ -101,9 +102,4 @@ export default async function SignInPage({
       </section>
     </main>
   );
-}
-
-function getSafeNextPath(value: string | undefined) {
-  if (!value?.startsWith("/") || value.startsWith("//")) return "/studio/album";
-  return value;
 }

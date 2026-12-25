@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { setImageRating } from "@/lib/album-queries";
+import { publicErrorMessage } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
       await setImageRating(user.id, parsed.data.imageId, parsed.data.rating),
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed";
+    const message = publicErrorMessage(error, "Could not save this rating. Try again.");
     const status =
       message === "Image not found" ? 404 : message === "This shoot has expired." ? 410 : 500;
     return NextResponse.json({ error: message }, { status });

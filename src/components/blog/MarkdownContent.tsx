@@ -140,7 +140,9 @@ function renderInline(text: string): ReactNode[] {
       nodes.push(<strong key={match.index}>{token.slice(2, -2)}</strong>);
     } else {
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      if (linkMatch) {
+      if (linkMatch && !isSafeHref(linkMatch[2])) {
+        nodes.push(linkMatch[1]);
+      } else if (linkMatch) {
         nodes.push(
           <Link key={match.index} href={linkMatch[2]}>
             {linkMatch[1]}
@@ -157,4 +159,10 @@ function renderInline(text: string): ReactNode[] {
   }
 
   return nodes;
+}
+
+// Article text can come from the CMS. Allow site paths, anchors, and web or
+// mail links only, so a link cannot carry a script or data URL.
+function isSafeHref(href: string) {
+  return /^(?:\/(?![\/\\])|#|https?:\/\/|mailto:)/i.test(href.trim());
 }

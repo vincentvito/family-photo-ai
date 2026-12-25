@@ -182,7 +182,9 @@ export async function saveLocationReference(buffer: Buffer, userId: string): Pro
 
   const { data, info } = await pipeline
     .jpeg({ quality: 88, mozjpeg: true })
-    .withMetadata({ exif: {} })
+    // Convert to sRGB and attach only that profile. withMetadata() would also
+    // keep the source EXIF block, including GPS position and device details.
+    .withIccProfile("srgb")
     .toBuffer({ resolveWithObject: true });
 
   await putObject(key, data, "image/jpeg");

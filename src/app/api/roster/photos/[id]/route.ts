@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth-helpers";
 import { removePhoto } from "@/lib/roster-queries";
 import { getTempRosterOwner, type RosterOwner } from "@/lib/temp-roster";
 import type { NextRequest } from "next/server";
+import { publicErrorMessage } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 
@@ -22,7 +23,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     await removePhoto(owner.userId, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = publicErrorMessage(err, "Could not delete this photo. Try again.");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
