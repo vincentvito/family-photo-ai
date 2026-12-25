@@ -9,6 +9,7 @@ import { getMessages } from "@/lib/i18n/locales";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { absoluteLocalizedUrl, languageAlternates } from "@/lib/i18n/seo";
 import "./globals.css";
+import { serializeJsonLd } from "@/lib/request-security";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
@@ -210,15 +211,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </NextIntlClientProvider>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_JSONLD) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(ORG_JSONLD) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSONLD) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(SITE_JSONLD) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
         />
         <Script
           src="https://feedbackbasket.com/api/widget/script/cmosomkpt000004jjnork17r2"

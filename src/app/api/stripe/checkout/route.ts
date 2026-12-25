@@ -10,21 +10,19 @@ import {
   getProPlanPriceId,
   type PricingPackId,
 } from "@/lib/pricing-packs";
+import { isRateLimited } from "@/lib/request-limits";
 import { stripe } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
-const CHECKOUT_RATE_LIMIT_WINDOW_MS = 60_000;
-const CHECKOUT_RATE_LIMIT_MAX = 5;
-// Best-effort, single-instance throttle. Use shared KV/Redis for a real Vercel-wide limit.
-const checkoutAttempts = new Map<string, number[]>();
+const CHECKOUTS_PER_MINUTE = 5;
 
 export async function POST(req: Request) {
   const session = await getCurrentSession();
   if (!session) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  if (isCheckoutRateLimited(session.user.id)) {
+  if (await isRateLimited(`stripe:checkout:${session.user.id}`, CHECKOUTS_PER_MINUTE)) {
     return NextResponse.json(
       { error: "Too many checkout attempts. Try again soon." },
       { status: 429 },
@@ -114,21 +112,6 @@ export async function POST(req: Request) {
 
 function sanitizeMetadata(value: string | undefined, maxLength: number) {
   return value?.trim().slice(0, maxLength) ?? "";
-}
-
-function isCheckoutRateLimited(userId: string) {
-  const now = Date.now();
-  const recent = (checkoutAttempts.get(userId) ?? []).filter(
-    (timestamp) => now - timestamp < CHECKOUT_RATE_LIMIT_WINDOW_MS,
-  );
-  if (recent.length >= CHECKOUT_RATE_LIMIT_MAX) {
-    checkoutAttempts.set(userId, recent);
-    return true;
-  }
-
-  recent.push(now);
-  checkoutAttempts.set(userId, recent);
-  return false;
 }
 
 function getAppUrl() {

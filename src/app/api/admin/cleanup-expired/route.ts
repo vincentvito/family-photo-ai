@@ -2,15 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { isAdmin } from "@/lib/auth-helpers";
 import { cleanupExpiredStudio } from "@/lib/cleanup-expired";
+import { hasCronSecret } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 async function canRunCleanup(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  const auth = req.headers.get("authorization");
-  if (cronSecret && auth === `Bearer ${cronSecret}`) return true;
+  if (hasCronSecret(req)) return true;
   return isAdmin();
 }
 

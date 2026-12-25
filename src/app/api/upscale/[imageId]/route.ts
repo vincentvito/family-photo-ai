@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth-helpers";
 import { upscaleImage, readUpscaledImage } from "@/lib/upscale-queries";
 import type { UpscaleTarget } from "@/lib/providers/types";
 import { isRateLimited } from "@/lib/request-limits";
+import { publicErrorMessage } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ima
       },
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Upscale failed";
+    const message = publicErrorMessage(err, "Upscale failed");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
