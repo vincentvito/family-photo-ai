@@ -43,7 +43,7 @@ export type ReferenceOutputInput = {
   providerSettings: {
     quality?: "low" | "medium" | "high" | "auto";
     resolution?: "1K" | "2K" | "1k" | "2k";
-    outputFormat: "jpg" | "jpeg" | "png";
+    outputFormat?: "jpg" | "jpeg" | "png";
     moderation?: "low";
     safetyFilterLevel?: "block_only_high";
   };
@@ -193,17 +193,20 @@ export function buildReferenceOutputInputs(args: {
       modelId: args.modelId,
       modelSlug: MODEL_CATALOG[args.modelId].slug,
       providerSettings:
-        args.modelId === "flux-3-image"
-          ? { resolution: "2k", outputFormat: "jpg" }
-          : args.modelId === "nanobanana" || args.modelId === "nano-banana-3"
-            ? { resolution: "2K", outputFormat: "jpg" }
-            : args.modelId === "nano-banana-pro"
-              ? { resolution: "2K", outputFormat: "jpg", safetyFilterLevel: "block_only_high" }
-              : {
-                  quality: MODEL_CATALOG[args.modelId].gptImageQuality ?? "high",
-                  outputFormat: MODEL_CATALOG[args.modelId].provider === "openai" ? "png" : "jpeg",
-                  moderation: "low",
-                },
+        args.modelId === "qwen-image-3.5"
+          ? { resolution: "2K" }
+          : args.modelId === "flux-3-image"
+            ? { resolution: "2k", outputFormat: "jpg" }
+            : args.modelId === "nanobanana" || args.modelId === "nano-banana-3"
+              ? { resolution: "2K", outputFormat: "jpg" }
+              : args.modelId === "nano-banana-pro"
+                ? { resolution: "2K", outputFormat: "jpg", safetyFilterLevel: "block_only_high" }
+                : {
+                    quality: MODEL_CATALOG[args.modelId].gptImageQuality ?? "high",
+                    outputFormat:
+                      MODEL_CATALOG[args.modelId].provider === "openai" ? "png" : "jpeg",
+                    moderation: "low",
+                  },
       prompt: buildReferencePrompt({
         themeId,
         subjects: args.subjects,

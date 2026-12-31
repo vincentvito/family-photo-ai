@@ -5,6 +5,7 @@ import type { AspectRatio } from "@/lib/providers/types";
  * value here and the change propagates to generation, refinement, and upscale.
  */
 export const MODELS = {
+  qwenImage35: "alibaba/qwen-image-3.5",
   /** Black Forest Labs FLUX 3 Image, configured for 2K resolution. */
   flux3Image: "black-forest-labs/flux-3-image",
   /** Google Nano Banana 2 - used for both initial generation and refinement. */
@@ -34,6 +35,7 @@ export type ModelSlug = (typeof MODELS)[keyof typeof MODELS];
  * admin can see cost before kicking off a shoot.
  */
 export type GenerationModelId =
+  | "qwen-image-3.5"
   | "flux-3-image"
   | "nanobanana"
   | "nano-banana-3"
@@ -75,6 +77,15 @@ export const MODEL_CATALOG: Record<GenerationModelId, GenerationModel> = {
     label: "Nano Banana 3 · 2K",
     priceUsd: 0.0336,
     priceLabel: "$0.0336 / image",
+    tierLabel: "2K resolution",
+    supportedAspectRatios: SUPPORTED_ASPECTS,
+  },
+  "qwen-image-3.5": {
+    id: "qwen-image-3.5",
+    slug: MODELS.qwenImage35,
+    label: "Qwen Image 3.5 · 2K",
+    priceUsd: null,
+    priceLabel: "$0.024 / image + $0.008 / input MP",
     tierLabel: "2K resolution",
     supportedAspectRatios: SUPPORTED_ASPECTS,
   },

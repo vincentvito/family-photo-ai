@@ -58,6 +58,14 @@ test("admin can select Flare, confirm high quality, and save the default", async
     fireEvent.click(view.getByRole("button", { name: "Change default" }));
     await waitFor(() => assert.equal(requests.length, 3));
     assert.deepEqual(requests[2], { modelId: "nano-banana-3" });
+    const qwen = view.getByRole("button", { name: /Qwen Image 3/ }) as HTMLButtonElement;
+    await waitFor(() => assert.equal(qwen.disabled, false));
+    fireEvent.click(qwen);
+    const qwenDialog = await view.findByRole("dialog");
+    assert.match(qwenDialog.textContent ?? "", /2K resolution/);
+    assert.equal(requests.length, 3);
+    fireEvent.click(view.getByRole("button", { name: "Change default" }));
+    await waitFor(() => assert.deepEqual(requests[3], { modelId: "qwen-image-3.5" }));
   } finally {
     cleanup();
     await new Promise((resolve) => setTimeout(resolve, 250));
