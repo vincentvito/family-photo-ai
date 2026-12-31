@@ -258,27 +258,30 @@ test("provider receives exact saved prompt and order for launch and retry", asyn
     const isNano =
       modelId === "nanobanana" || modelId === "nano-banana-pro" || modelId === "nano-banana-3";
     const isFlux = modelId === "flux-3-image";
-    const imageField = isFlux ? "images" : isNano ? "image_input" : "input_images";
-    const expectedFields = isFlux
-      ? ["prompt", "images", "aspect_ratio", "resolution", "output_format", "grounding"]
-      : isNano
-        ? [
-            "prompt",
-            "image_input",
-            "aspect_ratio",
-            "resolution",
-            "output_format",
-            ...(modelId === "nano-banana-pro" ? ["safety_filter_level"] : []),
-          ]
-        : [
-            "prompt",
-            "input_images",
-            "aspect_ratio",
-            "quality",
-            "number_of_images",
-            "output_format",
-            "moderation",
-          ];
+    const isQwen = modelId === "qwen-image-3.5";
+    const imageField = isFlux || isQwen ? "images" : isNano ? "image_input" : "input_images";
+    const expectedFields = isQwen
+      ? ["prompt", "images", "aspect_ratio", "resolution", "enable_prompt_expansion"]
+      : isFlux
+        ? ["prompt", "images", "aspect_ratio", "resolution", "output_format", "grounding"]
+        : isNano
+          ? [
+              "prompt",
+              "image_input",
+              "aspect_ratio",
+              "resolution",
+              "output_format",
+              ...(modelId === "nano-banana-pro" ? ["safety_filter_level"] : []),
+            ]
+          : [
+              "prompt",
+              "input_images",
+              "aspect_ratio",
+              "quality",
+              "number_of_images",
+              "output_format",
+              "moderation",
+            ];
     assert.deepEqual(Object.keys(request.input).sort(), expectedFields.sort(), modelId);
     assert.deepEqual(request.input[imageField], referenceInputUrls(input), modelId);
     assert.equal(request.input.prompt, input.prompt, modelId);
@@ -288,6 +291,11 @@ test("provider receives exact saved prompt and order for launch and retry", asyn
       assert.equal(request.input.resolution, "2K");
       assert.equal(input.providerSettings.resolution, "2K");
       assert.equal(request.input.output_format, "jpg");
+    }
+    if (isQwen) {
+      assert.equal(request.model, "alibaba/qwen-image-3.5");
+      assert.equal(request.input.resolution, "2K");
+      assert.equal(request.input.enable_prompt_expansion, false);
     }
     if (isFlux) {
       assert.equal(input.providerSettings.resolution, "2k");
@@ -326,16 +334,18 @@ test("provider receives exact saved prompt and order for launch and retry", asyn
   assert.equal(nano3Request.input.aspect_ratio, "3:2");
   assert.deepEqual(nano3Request.input.image_input, ["https://images.example.com/selfie.jpg"]);
   const requestCount = requests.length;
-  await assert.rejects(
-    createSinglePrediction({
-      modelId: "flux-3-image",
-      basePrompt: "A family portrait",
-      variantIndex: 0,
-      aspectRatio: "1:1",
-      imageUrls: Array.from({ length: 11 }, (_, i) => `https://images.example.com/${i}.jpg`),
-    }),
-    /at most 10 reference images/,
-  );
+  for (const modelId of ["flux-3-image", "qwen-image-3.5"] as const) {
+    await assert.rejects(
+      createSinglePrediction({
+        modelId,
+        basePrompt: "A family portrait",
+        variantIndex: 0,
+        aspectRatio: "1:1",
+        imageUrls: Array.from({ length: 11 }, (_, i) => `https://images.example.com/${i}.jpg`),
+      }),
+      /at most 10 reference images/,
+    );
+  }
   assert.equal(requests.length, requestCount);
 });
 

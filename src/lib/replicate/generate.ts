@@ -222,8 +222,11 @@ export async function createSinglePrediction(args: {
   const model = MODEL_CATALOG[args.modelId];
   if (model.provider === "openai")
     throw new Error("Direct OpenAI models must use the OpenAI job worker.");
-  if (args.modelId === "flux-3-image" && args.imageUrls.length > 10) {
-    throw new Error("FLUX 3 Image supports at most 10 reference images. Select fewer photos.");
+  if (
+    (args.modelId === "flux-3-image" || args.modelId === "qwen-image-3.5") &&
+    args.imageUrls.length > 10
+  ) {
+    throw new Error(`${model.label} supports at most 10 reference images. Select fewer photos.`);
   }
   const client = await getReplicateClient();
   const prompt = args.exactPrompt
@@ -238,41 +241,49 @@ export async function createSinglePrediction(args: {
       );
 
   const input =
-    args.modelId === "flux-3-image"
+    args.modelId === "qwen-image-3.5"
       ? {
           prompt,
           images: args.imageUrls,
           aspect_ratio: args.aspectRatio,
-          resolution: args.providerSettings?.resolution ?? "2k",
-          output_format: args.providerSettings?.outputFormat ?? "jpg",
-          grounding: false,
+          resolution: args.providerSettings?.resolution ?? "2K",
+          enable_prompt_expansion: false,
         }
-      : args.modelId === "nanobanana" || args.modelId === "nano-banana-3"
+      : args.modelId === "flux-3-image"
         ? {
             prompt,
-            image_input: args.imageUrls,
+            images: args.imageUrls,
             aspect_ratio: args.aspectRatio,
-            resolution: args.providerSettings?.resolution ?? "2K",
+            resolution: args.providerSettings?.resolution ?? "2k",
             output_format: args.providerSettings?.outputFormat ?? "jpg",
+            grounding: false,
           }
-        : args.modelId === "nano-banana-pro"
+        : args.modelId === "nanobanana" || args.modelId === "nano-banana-3"
           ? {
               prompt,
               image_input: args.imageUrls,
               aspect_ratio: args.aspectRatio,
               resolution: args.providerSettings?.resolution ?? "2K",
               output_format: args.providerSettings?.outputFormat ?? "jpg",
-              safety_filter_level: args.providerSettings?.safetyFilterLevel ?? "block_only_high",
             }
-          : {
-              prompt,
-              input_images: args.imageUrls,
-              aspect_ratio: args.aspectRatio,
-              quality: args.providerSettings?.quality ?? model.gptImageQuality ?? "high",
-              number_of_images: 1,
-              output_format: args.providerSettings?.outputFormat ?? "jpeg",
-              moderation: args.providerSettings?.moderation ?? "low",
-            };
+          : args.modelId === "nano-banana-pro"
+            ? {
+                prompt,
+                image_input: args.imageUrls,
+                aspect_ratio: args.aspectRatio,
+                resolution: args.providerSettings?.resolution ?? "2K",
+                output_format: args.providerSettings?.outputFormat ?? "jpg",
+                safety_filter_level: args.providerSettings?.safetyFilterLevel ?? "block_only_high",
+              }
+            : {
+                prompt,
+                input_images: args.imageUrls,
+                aspect_ratio: args.aspectRatio,
+                quality: args.providerSettings?.quality ?? model.gptImageQuality ?? "high",
+                number_of_images: 1,
+                output_format: args.providerSettings?.outputFormat ?? "jpeg",
+                moderation: args.providerSettings?.moderation ?? "low",
+              };
 
   const prediction = await client.predictions.create({
     model: args.modelSlug ?? model.slug,

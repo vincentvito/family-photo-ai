@@ -211,7 +211,7 @@ test("OpenAIImageInput version 1 accepts low/medium/high quality and generateOpe
   }
 });
 
-test("all 10 GENERATION_MODEL_IDS use global High quality / 2K / 2k defaults and never emit input_fidelity", async (t) => {
+test("all GENERATION_MODEL_IDS use global High quality / 2K / 2k defaults and never emit input_fidelity", async (t) => {
   const previousToken = process.env.REPLICATE_API_TOKEN;
   const previousCdn = process.env.CLOUDFLARE_PUBLIC_URL;
   process.env.REPLICATE_API_TOKEN = "test-token";
@@ -223,7 +223,7 @@ test("all 10 GENERATION_MODEL_IDS use global High quality / 2K / 2k defaults and
     else process.env.CLOUDFLARE_PUBLIC_URL = previousCdn;
   });
 
-  assert.equal(GENERATION_MODEL_IDS.length, 10);
+  assert.equal(GENERATION_MODEL_IDS.length, 11);
 
   const client = await getReplicateClient();
   const requests: { model: string; input: Record<string, unknown> }[] = [];
@@ -253,6 +253,7 @@ test("all 10 GENERATION_MODEL_IDS use global High quality / 2K / 2k defaults and
       assert.equal(model.tierLabel, "2K resolution");
       assert.equal(refInput.providerSettings.resolution, "2k");
     } else if (
+      modelId === "qwen-image-3.5" ||
       modelId === "nanobanana" ||
       modelId === "nano-banana-3" ||
       modelId === "nano-banana-pro"
@@ -296,6 +297,7 @@ test("all 10 GENERATION_MODEL_IDS use global High quality / 2K / 2k defaults and
       assert.equal(refReq.input.resolution, "2k");
       assert.equal(genReq.input.resolution, "2k");
     } else if (
+      modelId === "qwen-image-3.5" ||
       modelId === "nanobanana" ||
       modelId === "nano-banana-3" ||
       modelId === "nano-banana-pro"
