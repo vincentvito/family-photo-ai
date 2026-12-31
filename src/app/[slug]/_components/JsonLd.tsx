@@ -1,5 +1,6 @@
 import type { FaqItem } from "@/data/seo-content";
 import { PRICING_PACKS } from "@/lib/pricing-packs";
+import { serializeJsonLd } from "@/lib/request-security";
 
 type Props = {
   url: string;
@@ -75,15 +76,15 @@ export function JsonLd({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(webPage) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(webPage) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPage) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqPage) }}
       />
     </>
   );

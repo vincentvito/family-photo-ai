@@ -8,6 +8,7 @@ import {
   readStoredImage,
   saveLocationReference,
 } from "@/lib/storage";
+import { isOwnedTempUploadKey, publicErrorMessage } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
   }
   const { tempKey } = parsed.data;
 
-  if (!tempKey.startsWith(`tmp/locations/${user.id}/`)) {
+  if (!isOwnedTempUploadKey(tempKey, "tmp/locations", user.id)) {
     return NextResponse.json({ error: "Invalid tempKey" }, { status: 400 });
   }
 
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     after(() => deleteStoredImage(tempKey).catch(() => {}));
-    const message = err instanceof Error ? err.message : "Upload failed";
+    const message = publicErrorMessage(err, "Upload failed");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { toggleFavorite } from "@/lib/album-queries";
+import { publicErrorMessage } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     const isFavorite = await toggleFavorite(user.id, parsed.data.imageId);
     return NextResponse.json({ isFavorite });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = publicErrorMessage(err, "Could not update this photo. Try again.");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

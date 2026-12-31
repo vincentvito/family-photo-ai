@@ -8,6 +8,7 @@ import Footer from "@/components/landing/Footer";
 import Nav from "@/components/landing/Nav";
 import { formatPostDate, getAllBlogSlugs, getRelatedPosts } from "@/lib/blog";
 import { getPublishedBlogPost } from "@/lib/rolino-blog";
+import { serializeJsonLd } from "@/lib/request-security";
 
 type BlogPostPageProps = {
   params: Promise<{ slug: string }>;
@@ -102,7 +103,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <Script
         id="blog-post-schema"
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
       <Nav links={[{ href: "/", label: "Home" }]} />
       <main className="bg-[color:var(--color-bg)] px-6 pb-24 pt-32 sm:px-8 sm:pt-40">

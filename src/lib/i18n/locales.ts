@@ -32,7 +32,7 @@ export function stripLocalePrefix(pathname: string) {
   const segments = pathname.split("/");
   const maybeLocale = segments[1];
   if (!isLocale(maybeLocale)) return pathname || "/";
-  const stripped = `/${segments.slice(2).join("/")}`.replace(/\/+$/, "");
+  const stripped = `/${segments.slice(2).join("/")}`.replace(/^\/+/, "/").replace(/\/+$/, "");
   return stripped === "" ? "/" : stripped;
 }
 

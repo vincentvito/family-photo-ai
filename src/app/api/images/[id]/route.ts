@@ -12,6 +12,7 @@ import {
 import { studioCutoffDate } from "@/lib/retention";
 import { safeRevalidatePath as revalidatePath } from "@/lib/revalidate";
 import { addPreviewWatermark } from "@/lib/watermark";
+import { publicErrorMessage } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -155,7 +156,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ ok: true, fallbackImageId });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = publicErrorMessage(err, "Could not delete this photo. Try again.");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

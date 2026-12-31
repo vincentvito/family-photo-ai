@@ -11,6 +11,7 @@ import {
 } from "@/lib/storage";
 import { getTempRosterOwner, type RosterOwner } from "@/lib/temp-roster";
 import { getClientIp, isRateLimited } from "@/lib/request-limits";
+import { isOwnedTempUploadKey, publicErrorMessage } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
   const { personId, tempKey } = parsed.data;
 
   // Lock finalization to objects this roster owner uploaded under their own tmp prefix.
-  if (!tempKey.startsWith(`tmp/uploads/${owner.userId}/`)) {
+  if (!isOwnedTempUploadKey(tempKey, "tmp/uploads", owner.userId)) {
     return NextResponse.json({ error: "Invalid tempKey" }, { status: 400 });
   }
 
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
     if (err instanceof ReferenceImageValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    const message = err instanceof Error ? err.message : "Upload failed";
+    const message = publicErrorMessage(err, "Upload failed");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

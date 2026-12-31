@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth-helpers";
 import { startGeneration } from "@/lib/generate-queries";
 import { isRateLimited } from "@/lib/request-limits";
 import { GenerationProviderError, toPublicGenerationFailure } from "@/lib/generation-errors";
+import { publicErrorMessage } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
     const result = await startGeneration(json, { userId: user.id });
     return NextResponse.json(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed";
+    const message = publicErrorMessage(err, "Could not start this shoot. Try again.");
     const needsCredits =
       message === "Your free preview is one-time. Add credits before starting another one." ||
       message === "Buy a photo pack before starting a shoot.";

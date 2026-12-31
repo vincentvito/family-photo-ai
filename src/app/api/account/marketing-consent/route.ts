@@ -4,6 +4,7 @@ import { user as userTable } from "@/../db/auth-schema";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
 import { claimTempRosterForUser, clearTempRosterCookie } from "@/lib/temp-roster";
+import { safeNextPath } from "@/lib/request-security";
 
 const SOURCE_MAX_LENGTH = 64;
 
@@ -66,9 +67,4 @@ function normalizeSource(value: unknown) {
   return typeof value === "string" && value.trim()
     ? value.trim().slice(0, SOURCE_MAX_LENGTH)
     : "sign_in";
-}
-
-function safeNextPath(value: string | null) {
-  if (!value?.startsWith("/") || value.startsWith("//")) return "/studio/album";
-  return value;
 }
